@@ -85,6 +85,16 @@ Fmi::DateTime buildFromSQL(const TimeStamp& target)
   }
 }
 
+void check_hms(unsigned hour, unsigned minute, unsigned second)
+{
+  if (hour > 23)
+    throw Fmi::Exception(BCP, "Invalid hour in time");
+  if (minute > 59)
+    throw Fmi::Exception(BCP, "Invalid minute in time");
+  if (second > 59)
+    throw Fmi::Exception(BCP, "Invalid second in time");
+}
+
 Fmi::DateTime buildFromISO(const TimeStamp& target)
 {
   try
@@ -101,6 +111,8 @@ Fmi::DateTime buildFromISO(const TimeStamp& target)
       second = *target.second;
 
     Fmi::DateTime res;
+
+    check_hms(hour, minute, second);
 
     try
     {

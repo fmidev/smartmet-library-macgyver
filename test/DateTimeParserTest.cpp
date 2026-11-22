@@ -846,6 +846,54 @@ void parse_epoch_garbage()
   TEST_PASSED();
 }
 
+// Hours, minutes and seconds must be in range
+
+void parse_hms_range()
+{
+  using namespace Fmi;
+  DateTimeParser parser;
+
+  for (const std::string input : {"2000-02-28T25:00:00",
+                                  "2000-02-28T23:61:00",
+                                  "2000-02-28T23:00:61",
+                                  "200002282500",
+                                  "200002282361"})
+  {
+    try
+    {
+      auto res = parser.parse(input);
+      TEST_FAILED("Should not return result " + tostring(res) + " for input " + input);
+    }
+    catch (const tframe::failed&)
+    {
+      throw;
+    }
+    catch (...)
+    {
+    }
+  }
+
+  for (const std::string format : {"iso", "fmi"})
+  {
+    const std::string input = (format == "iso" ? "2000-02-28T25:61:61" : "200002282561");
+    try
+    {
+      auto res = parser.parse(input, format);
+      TEST_FAILED("Should not return result " + tostring(res) + " for " + format + " input " +
+                  input);
+    }
+    catch (const tframe::failed&)
+    {
+      throw;
+    }
+    catch (...)
+    {
+    }
+  }
+
+  TEST_PASSED();
+}
+
 void parse_wintertime()
 {
   using namespace Fmi;
@@ -934,6 +982,7 @@ class tests : public tframe::tests
     TEST(parse_basic_date);
     TEST(copy_and_move);
     TEST(parse_epoch_garbage);
+    TEST(parse_hms_range);
   }
 };
 
