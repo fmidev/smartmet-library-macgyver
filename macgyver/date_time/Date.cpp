@@ -114,7 +114,7 @@ std::tm Fmi::date_time::Date::as_tm() const
     tm.tm_hour = 0;
     tm.tm_min = 0;
     tm.tm_sec = 0;
-    tm.tm_wday = int(day_of_week().iso_encoding() - 1);
+    tm.tm_wday = int(day_of_week().c_encoding());
     tm.tm_yday = day_of_year() - 1;
     tm.tm_isdst = -1;
     return tm;

@@ -448,7 +448,7 @@ struct std::tm Fmi::date_time::DateTime::as_tm() const
     result.tm_year = ymd.year - 1900;
     result.tm_mon = ymd.month - 1;
     result.tm_mday = ymd.day;
-    result.tm_wday = date_.day_of_week().iso_encoding();
+    result.tm_wday = date_.day_of_week().c_encoding();
     result.tm_yday = date_.day_of_year() - 1;
     result.tm_hour = time.hours();
     result.tm_min = time.minutes();

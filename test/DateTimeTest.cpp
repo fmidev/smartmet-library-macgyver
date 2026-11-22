@@ -111,6 +111,13 @@ BOOST_AUTO_TEST_CASE(to_tm)
     BOOST_CHECK_EQUAL(int(test.tm_min), 2);
     BOOST_CHECK_EQUAL(int(test.tm_sec), 3);
     BOOST_CHECK_EQUAL(int(test.tm_isdst), -1);
+
+    // 2024-02-18 is a Sunday, tm_wday is days since Sunday
+    for (int i = 0; i < 7; i++)
+    {
+        const DateTime dt(Date(2024, 2, 18 + i), TimeDuration(1, 2, 3));
+        BOOST_CHECK_EQUAL(dt.as_tm().tm_wday, i);
+    }
 }
 
 BOOST_AUTO_TEST_CASE(to_time_t)
