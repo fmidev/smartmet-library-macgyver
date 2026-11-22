@@ -1,5 +1,6 @@
 #include "WorkerPool.h"
 #include "Exception.h"
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <thread>
@@ -174,6 +175,59 @@ BOOST_AUTO_TEST_CASE(test_canceling_operation)
     t1.join();
     pool.shutdown();
     BOOST_REQUIRE_EQUAL(Test3::num_failed, 0);
+}
+
+namespace
+{
+    // Reserve an object in another thread. Returns false if no object was obtained in time,
+    // in which case the pool is shut down to get the blocked thread out of reserve().
+    template <typename ObjectType>
+    bool reserve_with_timeout(Fmi::WorkerPool<ObjectType>& pool, std::shared_ptr<ObjectType>& obj)
+    {
+        std::atomic<bool> done{false};
+        std::thread thr(
+            [&pool, &obj, &done]()
+            {
+                try
+                {
+                    obj = pool.reserve();
+                    done = true;
+                }
+                catch (...)
+                {
+                }
+            });
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (!done && std::chrono::steady_clock::now() < deadline)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        const bool ok = done;
+        if (!ok)
+            pool.shutdown();
+        thr.join();
+        return ok;
+    }
+}
+
+// A failed object creation must not use up a slot of the pool
+BOOST_AUTO_TEST_CASE(factory_failure_does_not_leak_slot)
+{
+    int num_calls = 0;
+    Fmi::WorkerPool<SlowAdd> pool(
+        [&num_calls]() -> std::shared_ptr<SlowAdd>
+        {
+            if (++num_calls == 1)
+                throw Fmi::Exception(BCP, "Factory failure").disableLogging();
+            return std::make_shared<SlowAdd>();
+        },
+        1, 1);
+
+    BOOST_CHECK_THROW(pool.reserve(), Fmi::Exception);
+    BOOST_CHECK_EQUAL(pool.get_curr_pool_size(), 0U);
+
+    std::shared_ptr<SlowAdd> obj;
+    BOOST_CHECK_MESSAGE(reserve_with_timeout(pool, obj),
+                        "reserve() blocked after a failed object creation");
+    obj.reset();
 }
 
 #if 0

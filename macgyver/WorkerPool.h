@@ -119,9 +119,17 @@ namespace Fmi
               PoolItem new_item;
               new_item.next_free = items.end();
               new_item.reserved = false;
-              new_item.ptr = create_pool_object();
-              if (!new_item.ptr) {
-                  throw Fmi::Exception(BCP, "Factory method returned empty shared_ptr");
+              try {
+                  new_item.ptr = create_pool_object();
+                  if (!new_item.ptr) {
+                      throw Fmi::Exception(BCP, "Factory method returned empty shared_ptr");
+                  }
+              } catch (...) {
+                  // Give the slot back, otherwise the pool would run out of them
+                  lock.lock();
+                  curr_pool_size--;
+                  p_cond.notify_one();
+                  throw;
               }
               lock.lock();
               auto it = items.insert(items.end(), new_item);
