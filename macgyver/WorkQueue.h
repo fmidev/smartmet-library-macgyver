@@ -62,12 +62,12 @@ class WorkQueue : std::mutex, std::condition_variable
   {
     try
     {
-      lock();
+      unique_lock lock{*this};
       if (!done)
       {
         done = true;
         notify_all();
-        unlock();
+        lock.unlock();
         threads.join();
       }
     }
