@@ -797,6 +797,23 @@ void parse_utc_in_zone()
   if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(12)))
     TEST_FAILED("iso fractional Z time: expected 12:00 UTC, got " + tostring(res.utc_time()));
 
+  // YYYYMMDDHHMM timestamps with a zone are UTC too
+  res = parser.parse("202609251200Z", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(12)))
+    TEST_FAILED("Timestamp with Z: expected 12:00 UTC, got " + tostring(res.utc_time()));
+
+  res = parser.parse("202609251200+0100", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(11)))
+    TEST_FAILED("Timestamp with +0100: expected 11:00 UTC, got " + tostring(res.utc_time()));
+
+  res = parser.parse("202609251200Z", "fmi", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(12)))
+    TEST_FAILED("fmi timestamp with Z: expected 12:00 UTC, got " + tostring(res.utc_time()));
+
+  res = parser.parse("202609251200", "fmi", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(9)))
+    TEST_FAILED("fmi timestamp: expected 09:00 UTC, got " + tostring(res.utc_time()));
+
   auto now = SecondClock::universal_time();
   res = parser.parse("0", zone);
   auto diff = res.utc_time() - now;

@@ -1251,7 +1251,8 @@ Fmi::LocalDateTime DateTimeParser::parse(const std::string& str,
 
     // Epochs and offsets are always in UTC, and so are ISO times with a Z or
     // an explicit UTC offset. Only times without zone information are local.
-    const bool is_iso = (format == "iso" || format == "xml" || format == "timestamp");
+    const bool is_iso =
+        (format == "iso" || format == "xml" || format == "timestamp" || format == "fmi");
     if (format == "epoch" || format == "offset" || (is_iso && impl->looks_utc(str)))
       return Fmi::LocalDateTime(t, tz);
 
