@@ -1383,12 +1383,13 @@ DateTime DateTimeParser::parse_http(const std::string& str) const
       std::vector<std::string> parts;
       boost::algorithm::split(parts, s, boost::algorithm::is_any_of(" "));
 
-      std::uint16_t dd = 0;
-      std::uint16_t yy = 0;
-      std::uint16_t mm = 0;
-      std::uint16_t hh = 0;
-      std::uint16_t mi = 0;
-      std::uint16_t ss = 0;
+      // Wide enough not to truncate out of range values before they are checked
+      unsigned long dd = 0;
+      unsigned long yy = 0;
+      unsigned long mm = 0;
+      unsigned long hh = 0;
+      unsigned long mi = 0;
+      unsigned long ss = 0;
       std::string hms;
 
       switch (parts.size())
@@ -1437,9 +1438,19 @@ DateTime DateTimeParser::parse_http(const std::string& str) const
           throw Fmi::Exception(BCP, "Invalid HTTP date: " + str);
       }
 
+      // HH:MI:SS
+      if (hms.size() != 8 || hms[2] != ':' || hms[5] != ':')
+        throw Fmi::Exception(BCP, "");
+      for (auto pos : {0, 1, 3, 4, 6, 7})
+        if (hms[pos] < '0' || hms[pos] > '9')
+          throw Fmi::Exception(BCP, "");
+
       hh = std::stoul(hms.substr(0, 2));
       mi = std::stoul(hms.substr(3, 2));
       ss = std::stoul(hms.substr(6, 2));
+
+      if (dd > 31 || yy > 9999 || hh > 23 || mi > 59 || ss > 59)
+        throw Fmi::Exception(BCP, "");
 
       DateTime t(Fmi::Date(yy, mm, dd),
                                  Fmi::Hours(hh) + Fmi::Minutes(mi) +

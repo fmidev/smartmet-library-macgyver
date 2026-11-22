@@ -512,6 +512,31 @@ void parse_http()
   if ((res = parser.parse_http("Sun Nov  6 08:49:37 1994")) != ok)
     TEST_FAILED("Failed to parse Sun Nov  6 08:49:37 1994");
 
+  // Invalid field values and separators must be rejected
+  for (const std::string input : {"Sun, 06 Nov 1994 99:99:99 GMT",
+                                  "Sun, 06 Nov 1994 24:00:00 GMT",
+                                  "Sun, 06 Nov 1994 08:60:37 GMT",
+                                  "Sun, 06 Nov 1994 08:49:60 GMT",
+                                  "Sun, 06 Nov 1994 08x49y37 GMT",
+                                  "Sun, 06 Nov 1994 08:49:37xx GMT",
+                                  "Sun, 65542 Nov 1994 08:49:37 GMT",
+                                  "Sun, 06 Nov 67530 08:49:37 GMT",
+                                  "Sun Nov  6 99:49:37 1994"})
+  {
+    try
+    {
+      res = parser.parse_http(input);
+      TEST_FAILED("Should fail to parse '" + input + "', got " + to_simple_string(res));
+    }
+    catch (const tframe::failed&)
+    {
+      throw;
+    }
+    catch (...)
+    {
+    }
+  }
+
   TEST_PASSED();
 }
 
