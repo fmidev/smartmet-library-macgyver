@@ -382,7 +382,7 @@ Fmi::date_time::Date& Fmi::date_time::Date::operator -- ()
 Fmi::date_time::Date Fmi::date_time::Date::from_time_t(std::time_t time)
 {
     const Fmi::detail::seconds_t seconds(time);
-    const Fmi::detail::days_t days = std::chrono::duration_cast<Fmi::detail::days_t>(seconds);
+    const Fmi::detail::days_t days = std::chrono::floor<Fmi::detail::days_t>(seconds);
     return epoch + days.count();
 }
 

@@ -386,3 +386,16 @@ BOOST_AUTO_TEST_CASE(as_tm_weekday)
         BOOST_CHECK_EQUAL(d.as_tm().tm_wday, i);
     }
 }
+
+BOOST_AUTO_TEST_CASE(from_time_t)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::Date::from_time_t");
+
+    BOOST_CHECK_EQUAL(Date::from_time_t(0), Date(1970, 1, 1));
+    BOOST_CHECK_EQUAL(Date::from_time_t(86399), Date(1970, 1, 1));
+    BOOST_CHECK_EQUAL(Date::from_time_t(86400), Date(1970, 1, 2));
+    BOOST_CHECK_EQUAL(Date::from_time_t(-1), Date(1969, 12, 31));
+    BOOST_CHECK_EQUAL(Date::from_time_t(-86400), Date(1969, 12, 31));
+    BOOST_CHECK_EQUAL(Date::from_time_t(-86401), Date(1969, 12, 30));
+}
