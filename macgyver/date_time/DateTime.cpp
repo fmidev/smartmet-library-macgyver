@@ -704,8 +704,8 @@ Fmi::date_time::DateTime::try_parse_iso_extended_string(
 {
     using namespace boost::spirit::qi;
     using namespace Fmi::date_time::parser;
-    DateParser<iterator, char> p_date(':', true);
-    DurationParser<iterator, char> p_time('-', false, 24);
+    DateParser<iterator, char> p_date('-', true);
+    DurationParser<iterator, char> p_time(':', false, 24);
     rule<iterator> date_time_separator = char_('T');
     const auto result = try_parse(BCP, str, p_date, p_time, date_time_separator, have_tz);
     return result;

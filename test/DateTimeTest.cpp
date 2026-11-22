@@ -243,6 +243,23 @@ BOOST_AUTO_TEST_CASE(time_from_iso_extended_string)
     }
 }
 
+BOOST_AUTO_TEST_CASE(try_parse_iso_extended_string)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::DateTime::try_parse_iso_extended_string");
+
+    const auto ok = make_datetime(2024, 1, 2, 3, 4, 5);
+
+    const auto res = Fmi::date_time::DateTime::try_parse_iso_extended_string("2024-01-02T03:04:05");
+    BOOST_REQUIRE(bool(res));
+    BOOST_CHECK_EQUAL(*res, ok);
+
+    BOOST_CHECK(!Fmi::date_time::DateTime::try_parse_iso_extended_string("2024:01:02T03-04-05"));
+
+    BOOST_CHECK_EQUAL(Fmi::date_time::try_parse_iso("2024-01-02T03:04:05", nullptr), ok);
+    BOOST_CHECK_EQUAL(Fmi::date_time::parse_iso("2024-01-02T03:04:05"), ok);
+    BOOST_CHECK_EQUAL(Fmi::date_time::parse_iso("20240102T030405"), ok);
+}
+
 BOOST_AUTO_TEST_CASE(test_serialization_1)
 {
     BOOST_TEST_MESSAGE("Fmi::date_time::DateTime: serialization (text archive)");
