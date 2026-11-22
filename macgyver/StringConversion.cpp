@@ -512,6 +512,7 @@ std::string to_simple_string(const TimeDuration& duration)
     *--ptr = digits[index];
     *--ptr = ':';
 
+    const bool long_hours = (hours >= 100);
     while (true)
     {
       auto h = hours % 100;
@@ -526,7 +527,7 @@ std::string to_simple_string(const TimeDuration& duration)
     }
 
     // Avoid 0123:mm:ss
-    if (duration.hours() >= 100 && *ptr == '0')
+    if (long_hours && *ptr == '0')
       ++ptr;
 
     if (is_negative)

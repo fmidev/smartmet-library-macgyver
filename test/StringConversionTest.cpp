@@ -337,6 +337,10 @@ BOOST_AUTO_TEST_CASE(conv_to_simple_string)
 
   Fmi::TimeDuration dura3(0, 45, 43);
   BOOST_CHECK_EQUAL("00:45:43", Fmi::to_simple_string(dura3));
+
+  BOOST_CHECK_EQUAL("-01:02:03", Fmi::to_simple_string(-Fmi::TimeDuration(1, 2, 3)));
+  BOOST_CHECK_EQUAL("-123:45:43", Fmi::to_simple_string(-dura1));
+  BOOST_CHECK_EQUAL("-123456:45:43", Fmi::to_simple_string(-dura2));
 }
 
 BOOST_AUTO_TEST_CASE(to_http_string)
