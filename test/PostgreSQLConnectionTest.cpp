@@ -11,6 +11,9 @@
 #include <optional>
 #include <tuple>
 #include <vector>
+#include <csignal>
+#include <sys/wait.h>
+#include <unistd.h>
 
 namespace utf = boost::unit_test;
 namespace db = Fmi::Database;
@@ -55,6 +58,48 @@ BOOST_AUTO_TEST_CASE(test_parametrized_sql_1, * utf::depends_on("get_connection_
     BOOST_REQUIRE_EQUAL(result.size(), std::size_t(1));
     int id = result[0]["id"].as<int>();
     BOOST_CHECK_EQUAL(id, 632561);
+}
+
+// exec_params_n used to call itself recursively until the stack overflowed. The test is
+// run in a child process so that such a crash does not take the test program down with it.
+BOOST_AUTO_TEST_CASE(test_parametrized_sql_n, * utf::depends_on("get_connection_options"))
+{
+    const pid_t pid = fork();
+    BOOST_REQUIRE(pid >= 0);
+    if (pid == 0)
+    {
+        // Die quietly on a crash instead of running the signal handlers of Boost.Test
+        signal(SIGSEGV, SIG_DFL);
+        signal(SIGBUS, SIG_DFL);
+        int status = 0;
+        try
+        {
+            db::PostgreSQLConnection conn(env::opts);
+            const std::string sql = "SELECT id FROM geonames WHERE name=$1";
+            pqxx::result result = conn.exec_params_n(1, sql, "Valassaaret");
+            if (result.size() != 1 || result[0]["id"].as<int>() != 632561)
+                status = 1;
+            try
+            {
+                // Wrong number of rows expected
+                conn.exec_params_n(2, sql, "Valassaaret");
+                status = 2;
+            }
+            catch (const Fmi::Exception&)
+            {
+            }
+        }
+        catch (...)
+        {
+            status = 3;
+        }
+        _exit(status);
+    }
+
+    int status = -1;
+    BOOST_REQUIRE_EQUAL(waitpid(pid, &status, 0), pid);
+    BOOST_REQUIRE_MESSAGE(WIFEXITED(status), "exec_params_n crashed");
+    BOOST_CHECK_EQUAL(WEXITSTATUS(status), 0);
 }
 
 BOOST_AUTO_TEST_CASE(test_prepared_sql_1, * utf::depends_on("get_connection_options"))
