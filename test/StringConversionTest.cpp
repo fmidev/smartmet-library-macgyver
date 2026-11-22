@@ -297,6 +297,15 @@ BOOST_AUTO_TEST_CASE(conv_to_iso_string)
   // Fmi::Date u --date='@2147483647' --> Tue Jan 19 03:14:07 EET 2038
   Fmi::DateTime time4(Fmi::Date(2038, Jan, 19), Fmi::TimeDuration(3, 14, 7));
   BOOST_CHECK_EQUAL("20380119T031407", Fmi::to_iso_string(std::time_t(2147483647)));
+
+  // Durations, including 100 hours or more
+  BOOST_CHECK_EQUAL("010203", Fmi::to_iso_string(Fmi::TimeDuration(1, 2, 3)));
+  BOOST_CHECK_EQUAL("-010203", Fmi::to_iso_string(-Fmi::TimeDuration(1, 2, 3)));
+  BOOST_CHECK_EQUAL("990000", Fmi::to_iso_string(Fmi::TimeDuration(99, 0, 0)));
+  BOOST_CHECK_EQUAL("1000000", Fmi::to_iso_string(Fmi::TimeDuration(100, 0, 0)));
+  BOOST_CHECK_EQUAL("1234543", Fmi::to_iso_string(Fmi::TimeDuration(123, 45, 43)));
+  BOOST_CHECK_EQUAL("-1234543", Fmi::to_iso_string(-Fmi::TimeDuration(123, 45, 43)));
+  BOOST_CHECK_EQUAL("1234564543", Fmi::to_iso_string(Fmi::TimeDuration(123456, 45, 43)));
 }
 
 BOOST_AUTO_TEST_CASE(conv_to_iso_extended_string)

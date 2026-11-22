@@ -440,7 +440,7 @@ std::string to_iso_string(const TimeDuration& duration)
     int seconds = hms.seconds().count();
     int sub_sec = hms.subseconds().count();
 
-    std::array<char, 8> buffer{};
+    std::array<char, 40> buffer{};
     char* ptr = buffer.data() + buffer.size();
     *--ptr = '\0';
     unsigned index = seconds * 2;
@@ -449,9 +449,25 @@ std::string to_iso_string(const TimeDuration& duration)
     index = minutes * 2;
     *--ptr = digits[index + 1];
     *--ptr = digits[index];
-    index = hours * 2;
-    *--ptr = digits[index + 1];
-    *--ptr = digits[index];
+
+    const bool long_hours = (hours >= 100);
+    while (true)
+    {
+      auto h = hours % 100;
+
+      index = h * 2;
+      *--ptr = digits[index + 1];
+      *--ptr = digits[index];
+
+      hours /= 100;
+      if (hours == 0)
+        break;
+    }
+
+    // Avoid 0123mmss
+    if (long_hours && *ptr == '0')
+      ++ptr;
+
     if (is_negative)
       *--ptr = '-';
     std::string ret(ptr);
