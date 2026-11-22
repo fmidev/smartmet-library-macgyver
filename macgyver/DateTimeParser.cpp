@@ -910,6 +910,11 @@ bool DateTimeParser::Impl::looks_utc(const std::string& str) const
     if (looks_offset(str))  // offsets are always relative to the time now
       return true;
 
+    // The zone must be detected with the same grammar which parses the time
+    TimeParser::TimeStamp target;
+    if (qi::parse(str.begin(), str.end(), itsISOParser, target))
+      return target.tz.present;
+
     bool utc = false;
     DateTime t = try_parse_iso(str, &utc);
     if (!t.is_not_a_date_time())

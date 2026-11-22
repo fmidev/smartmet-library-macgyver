@@ -776,6 +776,27 @@ void parse_utc_in_zone()
   if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(9)))
     TEST_FAILED("Local time: expected 09:00 UTC, got " + tostring(res.utc_time()));
 
+  // All zone forms accepted by the ISO grammar must be recognized as UTC
+  res = parser.parse("2026-09-25T12:00:00.000Z", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(12)))
+    TEST_FAILED("Fractional Z time: expected 12:00 UTC, got " + tostring(res.utc_time()));
+
+  res = parser.parse("2026-09-25T12:00:00+0100", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(11)))
+    TEST_FAILED("+0100 time: expected 11:00 UTC, got " + tostring(res.utc_time()));
+
+  res = parser.parse("2026-9-5T12:00:00Z", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 5), Hours(12)))
+    TEST_FAILED("One digit month Z time: expected 12:00 UTC, got " + tostring(res.utc_time()));
+
+  res = parser.parse("2026-09-25T12:00:00+14:00", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 24), Hours(22)))
+    TEST_FAILED("+14:00 time: expected 22:00 UTC, got " + tostring(res.utc_time()));
+
+  res = parser.parse("2026-09-25T12:00:00.000Z", "iso", zone);
+  if (res.utc_time() != DateTime(Date(2026, 9, 25), Hours(12)))
+    TEST_FAILED("iso fractional Z time: expected 12:00 UTC, got " + tostring(res.utc_time()));
+
   auto now = SecondClock::universal_time();
   res = parser.parse("0", zone);
   auto diff = res.utc_time() - now;
