@@ -103,10 +103,15 @@ const std::string &WorldTimeZones::zone_name(float lon, float lat) const
 
     uint32_t pos = j + i * itsHeight;
 
-    // Search the index from the data with binary search
+    if (itsSize == 0)
+      throw Fmi::Exception(BCP,
+                           "Failed to find a timezone for coordinate " + Fmi::to_string(lon) + "," +
+                               Fmi::to_string(lat));
+
+    // Search the index from the data with binary search. Valid indices are 0...itsSize-1
 
     uint32_t lo = 0;
-    uint32_t hi = itsSize;
+    uint32_t hi = itsSize - 1;
 
     while (true)
     {
