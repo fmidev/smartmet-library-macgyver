@@ -785,6 +785,10 @@ TimeDuration try_parse_duration(const std::string& str)
     if (!success)
       return bad_duration;
 
+    // The value is parsed as unsigned, do not let it wrap around
+    if (target.value > static_cast<unsigned int>(std::numeric_limits<int>::max()))
+      return bad_duration;
+
     int offset_value = 0;
 
     // Handle the sign

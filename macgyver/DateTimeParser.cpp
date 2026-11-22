@@ -991,6 +991,10 @@ TimeDuration DateTimeParser::Impl::try_parse_duration(
     if (!success)
       return {};
 
+    // The value is parsed as unsigned, do not let it wrap around
+    if (target.value > static_cast<unsigned int>(std::numeric_limits<int>::max()))
+      return {};
+
     int offset_value = 0;
 
     // Handle the sign

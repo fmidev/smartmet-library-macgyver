@@ -607,6 +607,23 @@ void parse_duration()
   if (res != Seconds(0))
     TEST_FAILED("Failed to parse 0 correctly, got " + to_simple_string(res));
 
+  // Offsets which do not fit into an int must be rejected instead of wrapping around
+  for (const std::string input : {"+4294967295", "+2147483648h", "-2147483649"})
+  {
+    try
+    {
+      res = parser.parse_duration(input);
+      TEST_FAILED("Should fail to parse " + input + ", got " + to_simple_string(res));
+    }
+    catch (const tframe::failed&)
+    {
+      throw;
+    }
+    catch (...)
+    {
+    }
+  }
+
   res = parser.parse_duration("+1");
   if (res != Minutes(1))
     TEST_FAILED("Failed to parse +1 correctly, got " + to_simple_string(res));
