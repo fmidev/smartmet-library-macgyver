@@ -20,8 +20,15 @@ Fmi::AsyncTaskGroup::AsyncTaskGroup(std::size_t max_parallel_tasks)
 
 Fmi::AsyncTaskGroup::~AsyncTaskGroup()
 {
-  stop();
-  wait();
+  try
+  {
+    stop();
+    wait();
+  }
+  catch (...)
+  {
+    // A destructor must not throw: wait() reports task failures if stop_on_error is enabled
+  }
 }
 
 void Fmi::AsyncTaskGroup::add(const std::string& name, const std::function<void()>& task)

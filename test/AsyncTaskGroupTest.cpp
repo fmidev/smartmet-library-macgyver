@@ -14,10 +14,14 @@
 #include <regression/tframe.h>
 #include <boost/chrono.hpp>
 #include <atomic>
+#include <csignal>
+#include <cstdio>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <thread>
+#include <sys/wait.h>
+#include <unistd.h>
 
 
 namespace microsec_clock = Fmi::date_time::MicrosecClock;
@@ -288,6 +292,44 @@ void test_stop_on_error_2()
   TEST_PASSED();
 }
 
+// The destructor must not let the error of a failed task out when stop_on_error is enabled
+// and wait() has not been called: an exception from a destructor terminates the program.
+// The check is done in a child process so that the test program itself is not terminated.
+void destructor_does_not_throw()
+{
+  const pid_t pid = fork();
+  if (pid < 0)
+    TEST_FAILED("fork failed");
+
+  if (pid == 0)
+  {
+    signal(SIGABRT, SIG_DFL);
+    if (!freopen("/dev/null", "w", stderr))
+      _exit(2);
+    {
+      Fmi::AsyncTaskGroup tg;
+      tg.stop_on_error(true);
+      tg.add("failing_task", []() { throw std::runtime_error("task failed"); });
+      // Wait for the task to fail so that the destructor finds the failure
+      for (int i = 0; i < 1000 && tg.get_num_active_tasks() > 0; i++)
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+      if (tg.get_num_active_tasks() > 0)
+        _exit(3);
+    }
+    _exit(0);
+  }
+
+  int status = -1;
+  if (waitpid(pid, &status, 0) != pid)
+    TEST_FAILED("waitpid failed");
+  if (!WIFEXITED(status))
+    TEST_FAILED("Program was terminated by the destructor of AsyncTaskGroup");
+  if (WEXITSTATUS(status) != 0)
+    TEST_FAILED("Child process failed with exit code " + std::to_string(WEXITSTATUS(status)));
+  TEST_PASSED();
+}
+
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -311,6 +353,7 @@ class tests : public tframe::tests
     TEST(try_adding_task_after_stop_request);
     TEST(test_stop_on_error_1);
     TEST(test_stop_on_error_2);
+    TEST(destructor_does_not_throw);
   }
 };
 
