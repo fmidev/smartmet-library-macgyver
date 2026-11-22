@@ -126,6 +126,51 @@ BOOST_AUTO_TEST_CASE(test_operations)
     BOOST_CHECK_EQUAL(td5 / 2, td1);
 }
 
+BOOST_AUTO_TEST_CASE(test_special_operations)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimeDuration: test operations with special values");
+
+    using namespace Fmi::date_time;
+
+    const TimeDuration td(1, 0, 0);
+    const TimeDuration pos_inf(TimeDuration::POS_INFINITY);
+    const TimeDuration neg_inf(TimeDuration::NEG_INFINITY);
+    const TimeDuration nad(TimeDuration::NOT_A_DATE_TIME);
+
+    BOOST_CHECK((pos_inf + td).is_pos_infinity());
+    BOOST_CHECK((td + pos_inf).is_pos_infinity());
+    BOOST_CHECK((neg_inf + td).is_neg_infinity());
+    BOOST_CHECK((td + neg_inf).is_neg_infinity());
+    BOOST_CHECK((nad + td).is_not_a_date_time());
+    BOOST_CHECK((td + nad).is_not_a_date_time());
+    BOOST_CHECK((pos_inf + neg_inf).is_not_a_date_time());
+
+    BOOST_CHECK((pos_inf - td).is_pos_infinity());
+    BOOST_CHECK((td - pos_inf).is_neg_infinity());
+    BOOST_CHECK((neg_inf - td).is_neg_infinity());
+    BOOST_CHECK((td - neg_inf).is_pos_infinity());
+    BOOST_CHECK((td - nad).is_not_a_date_time());
+    BOOST_CHECK((pos_inf - pos_inf).is_not_a_date_time());
+
+    TimeDuration tmp = td;
+    tmp += pos_inf;
+    BOOST_CHECK(tmp.is_pos_infinity());
+    tmp += td;
+    BOOST_CHECK(tmp.is_pos_infinity());
+
+    tmp = td;
+    tmp -= pos_inf;
+    BOOST_CHECK(tmp.is_neg_infinity());
+    tmp -= td;
+    BOOST_CHECK(tmp.is_neg_infinity());
+
+    BOOST_CHECK((-pos_inf).is_pos_infinity() == false);
+    BOOST_CHECK((-pos_inf).is_neg_infinity());
+    BOOST_CHECK((-neg_inf).is_pos_infinity());
+    BOOST_CHECK((-nad).is_not_a_date_time());
+    BOOST_CHECK_EQUAL(-td, TimeDuration(-1, 0, 0));
+}
+
 BOOST_AUTO_TEST_CASE(from_string)
 {
     // FIXME: test also limit support
