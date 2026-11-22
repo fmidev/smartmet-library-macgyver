@@ -140,6 +140,22 @@ void precision()
     if ((result = fmt.format(-1.23, precision)) != "-1.2")
       TEST_FAILED("Formatting -1.23 failed: " + result);
 
+    // Zeros of the integer part must not be stripped
+    if ((result = fmt.format(10.0, precision)) != "10")
+      TEST_FAILED("Formatting 10.0 failed: " + result);
+
+    if ((result = fmt.format(0.0, precision)) != "0")
+      TEST_FAILED("Formatting 0.0 failed: " + result);
+
+    if ((result = fmt.format(100, 1)) != "100")
+      TEST_FAILED("Formatting 100 with precision 1 failed: " + result);
+
+    if ((result = fmt.format(20, 0)) != "20")
+      TEST_FAILED("Formatting 20 with precision 0 failed: " + result);
+
+    if ((result = fmt.format(0.5, precision)) != "0.5")
+      TEST_FAILED("Formatting 0.5 failed: " + result);
+
     if ((result = fmt.format(1.25, precision)) != "1.3")
       TEST_FAILED("Formatting 1.25 failed: " + result);
 

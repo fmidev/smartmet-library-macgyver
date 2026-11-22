@@ -8,6 +8,7 @@
 #include "Exception.h"
 #include "StringConversion.h"
 #include <double-conversion/double-conversion.h>
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -181,9 +182,16 @@ std::string ValueFormatter::format_double_conversion_fixed(double theValue, int 
 
     if (itsFormatterParam.floatField == "none")
     {
-      while (pos > 0 &&
-             (buffer[pos - 1] == '0' || (buffer[pos - 1] == ',' || buffer[pos - 1] == '.')))
-        --pos;
+      // Strip trailing zeros of the fraction only, never those of the integer part
+      const char* begin = buffer;
+      const char* end = buffer + pos;
+      if (std::find(begin, end, '.') != end || std::find(begin, end, ',') != end)
+      {
+        while (pos > 0 && buffer[pos - 1] == '0')
+          --pos;
+        if (pos > 0 && (buffer[pos - 1] == ',' || buffer[pos - 1] == '.'))
+          --pos;
+      }
     }
 
     return std::string(buffer, pos);
