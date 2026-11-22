@@ -167,3 +167,32 @@ BOOST_AUTO_TEST_CASE(current_worker_thread_interrupts_task)
   BOOST_CHECK(interrupted);
   BOOST_CHECK(next_ran);
 }
+
+// Retiring idle workers must not disturb the count of active workers: the count used to be
+// decremented twice for an idle worker, which made the unsigned counter wrap around.
+BOOST_AUTO_TEST_CASE(resize_retires_idle_workers)
+{
+  Fmi::ThreadPool::ThreadPool pool(4, 10);
+  pool.setGracefulShutdown(true);
+  pool.start();
+
+  // Wait until all the workers are idle
+  auto deadline = boost::chrono::steady_clock::now() + boost::chrono::seconds(5);
+  while (pool.getActiveCount() != 0 && boost::chrono::steady_clock::now() < deadline)
+    boost::this_thread::sleep_for(boost::chrono::milliseconds(5));
+  BOOST_REQUIRE_EQUAL(pool.getActiveCount(), 0U);
+
+  pool.resize(2);
+
+  deadline = boost::chrono::steady_clock::now() + boost::chrono::seconds(5);
+  while (pool.getPoolSize() != 2 && boost::chrono::steady_clock::now() < deadline)
+    boost::this_thread::sleep_for(boost::chrono::milliseconds(5));
+  BOOST_REQUIRE_EQUAL(pool.getPoolSize(), 2U);
+
+  // A replacement worker may still be on its way to the idle state
+  while (pool.getActiveCount() != 0 && boost::chrono::steady_clock::now() < deadline)
+    boost::this_thread::sleep_for(boost::chrono::milliseconds(5));
+  BOOST_CHECK_EQUAL(pool.getActiveCount(), 0U);
+
+  pool.shutdown();
+}

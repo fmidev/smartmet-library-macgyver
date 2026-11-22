@@ -539,7 +539,9 @@ class ThreadPool
         itsDataEvent.wait(lock);
         if (itsTargetWorkerCount < itsWorkerCount)
         {
-          // Size reduction requested, terminate this worker
+          // Size reduction requested, terminate this worker. The worker is
+          // counted as active again, since workerDied() decrements the count.
+          ++itsActiveCount;
           return false;
         }
 
