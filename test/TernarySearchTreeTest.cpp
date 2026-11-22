@@ -138,6 +138,34 @@ void findprefix()
   TEST_PASSED();
 }
 
+void extended_key()
+{
+  Fmi::TernarySearchTree<int> tree;
+
+  if (!tree.insert("ii", 1))
+    TEST_FAILED("Failed to insert ii");
+  if (!tree.insert("iisalmi", 2))
+    TEST_FAILED("Failed to insert iisalmi");
+
+  auto res = tree.find("iisalmi");
+  if (!res)
+    TEST_FAILED("Failed to find iisalmi inserted after its prefix ii");
+  if (*res != 2)
+    TEST_FAILED("Found wrong value for iisalmi");
+
+  if (tree.insert("iisalmi", 3))
+    TEST_FAILED("Succeeded to insert iisalmi twice");
+
+  if (tree.findprefix("iis").size() != 1)
+    TEST_FAILED("Should find exactly one match for prefix iis");
+  if (tree.findprefix("ii").size() != 2)
+    TEST_FAILED("Should find exactly two matches for prefix ii");
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
 void wordlist()
 {
   Fmi::TernarySearchTree<std::string> tree;
@@ -186,6 +214,7 @@ class tests : public tframe::tests
     TEST(insert_copy);
     TEST(find);
     TEST(findprefix);
+    TEST(extended_key);
     TEST(wordlist);
   }
 };

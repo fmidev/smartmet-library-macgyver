@@ -195,7 +195,7 @@ inline bool TernarySearchTree<T>::insert(const std::string& key, element_type da
       {
         if (node->middle == nullptr)
         {
-          node->middle = new Node(key[pos - 1]);
+          node->middle = new Node(key[pos++]);
           node = node->middle;
           break;
         }
