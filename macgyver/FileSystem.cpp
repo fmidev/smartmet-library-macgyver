@@ -84,7 +84,7 @@ fs::path Fmi::unique_path(const fs::path& model)
             }
         }
 
-        if (num_tries > max_tries)
+        if (++num_tries > max_tries)
         {
             throw Fmi::Exception(BCP, "Failed to generate unique path - too many tries");
         }

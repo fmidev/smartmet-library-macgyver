@@ -10,7 +10,11 @@
 #include <regression/tframe.h>
 #include <sstream>
 #include <fstream>
+#include <chrono>
 #include <filesystem>
+#include <future>
+#include <memory>
+#include <thread>
 #include <vector>
 #include <boost/iostreams/filtering_stream.hpp>
 #include <boost/iostreams/copy.hpp>
@@ -263,6 +267,36 @@ void test_unique_path_characters()
     TEST_PASSED();
 }
 
+void test_unique_path_no_free_name()
+{
+    // The model has no placeholders and the path exists: there is no unique path to be found.
+    // Run in a separate thread, since this used to loop forever.
+    fs::create_directories("tmp");
+    auto result = std::make_shared<std::promise<bool>>();
+    std::future<bool> future = result->get_future();
+    std::thread thr(
+        [result]()
+        {
+            try
+            {
+                Fmi::unique_path("tmp");
+                result->set_value(false);
+            }
+            catch (const Fmi::Exception&)
+            {
+                result->set_value(true);
+            }
+        });
+    thr.detach();
+
+    if (future.wait_for(std::chrono::seconds(20)) != std::future_status::ready)
+        TEST_FAILED("unique_path did not return when no unique path is available");
+    if (!future.get())
+        TEST_FAILED("unique_path should throw when no unique path is available");
+
+    TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -285,6 +319,7 @@ class tests : public tframe::tests
     TEST(test_last_write_time);
     TEST(test_unique_path);
     TEST(test_unique_path_characters);
+    TEST(test_unique_path_no_free_name);
 
     fs::remove_all("tmp");
   }
