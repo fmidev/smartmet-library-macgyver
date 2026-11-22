@@ -278,7 +278,7 @@ namespace Fmi
                 {
                     Fmi::Exception exc(BCP, ": operation not supported for null values");
                     exc.addParameter("this", to_simple_string());
-                    exc.addParameter("other", to_simple_string(other));
+                    exc.addParameter("other", other.to_simple_string());
                     throw exc;
                 }
                 return m_end < other.m_start;
@@ -293,7 +293,7 @@ namespace Fmi
                 {
                     Fmi::Exception exc(BCP, ": operation not supported for null values");
                     exc.addParameter("this", to_simple_string());
-                    exc.addParameter("other", to_simple_string(other));
+                    exc.addParameter("other", other.to_simple_string());
                     throw exc;
                 }
                 return m_end <= other.m_start;
@@ -308,7 +308,7 @@ namespace Fmi
                 {
                     Fmi::Exception exc(BCP, ": operation not supported for null values");
                     exc.addParameter("this", to_simple_string());
-                    exc.addParameter("other", to_simple_string(other));
+                    exc.addParameter("other", other.to_simple_string());
                     throw exc;
                 }
                 return m_start > other.m_end;
@@ -323,7 +323,7 @@ namespace Fmi
                 {
                     Fmi::Exception exc(BCP, ": operation not supported for null values");
                     exc.addParameter("this", to_simple_string());
-                    exc.addParameter("other", to_simple_string(other));
+                    exc.addParameter("other", other.to_simple_string());
                     throw exc;
                 }
                 return m_start >= other.m_end;
