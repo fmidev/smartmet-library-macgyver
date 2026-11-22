@@ -246,6 +246,23 @@ void test_unique_path()
     TEST_PASSED();
 }
 
+void test_unique_path_characters()
+{
+    // Every placeholder must be replaced by an alphanumeric character
+    for (int i = 0; i < 2000; i++)
+    {
+        const std::string p = Fmi::unique_path("%%%%%%%%%%%%%%%%").string();
+        if (p.size() != 16)
+            TEST_FAILED("Unique path has wrong length " + std::to_string(p.size()));
+        for (const char c : p)
+            if (!std::isalnum(static_cast<unsigned char>(c)))
+                TEST_FAILED("Unique path contains character with code " +
+                            std::to_string(static_cast<int>(c)));
+    }
+
+    TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -267,6 +284,7 @@ class tests : public tframe::tests
     TEST(test_no_compression);
     TEST(test_last_write_time);
     TEST(test_unique_path);
+    TEST(test_unique_path_characters);
 
     fs::remove_all("tmp");
   }
