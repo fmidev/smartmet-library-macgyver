@@ -194,6 +194,10 @@ BOOST_AUTO_TEST_CASE(from_string)
             , {"+12:11:10", "12:11:10"}
             , {"12:11 ", "12:11:00"}
             , {"10:17", "10:17:00"}
+            , {"99:59:59", nullptr}
+            , {"100:00:00", nullptr}
+            , {"-123:45:43", nullptr}
+            , {"123456:45:43", nullptr}
         };
 
     const auto test_parse = [](const std::string& src) -> Fmi::date_time::TimeDuration
@@ -209,6 +213,25 @@ BOOST_AUTO_TEST_CASE(from_string)
         BOOST_CHECK_NO_THROW(td1 = test_parse(src));
         BOOST_CHECK_EQUAL(td1.to_simple_string(), dst);
     }
+}
+
+BOOST_AUTO_TEST_CASE(from_string_round_trip)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimeDuration::from_string for long durations");
+
+    using namespace Fmi::date_time;
+
+    for (int hours : {0, 1, 24, 99, 100, 1000, 123456})
+    {
+        const TimeDuration td(hours, 2, 3);
+        BOOST_CHECK_EQUAL(duration_from_string(td.to_simple_string()), td);
+        BOOST_CHECK_EQUAL(duration_from_string((-td).to_simple_string()), -td);
+    }
+
+    // The hour limit must still be obeyed
+    BOOST_CHECK_THROW(TimeDuration::from_string("100:00:00", true, 99), Fmi::Exception);
+    BOOST_CHECK_THROW(TimeDuration::from_string("25:00:00", true, 24), Fmi::Exception);
+    BOOST_CHECK_EQUAL(TimeDuration::from_string("24:00:00", true, 24), TimeDuration(24, 0, 0));
 }
 
 BOOST_AUTO_TEST_CASE(from_iso_string)

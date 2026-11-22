@@ -58,6 +58,7 @@ namespace parser
 {
     namespace qi = boost::spirit::qi;
 
+    using r_uint1n = qi::uint_parser<unsigned, 10, 1, -1>;
     using r_uint12 = qi::uint_parser<unsigned, 10, 1, 2>;
     using r_uint22 = qi::uint_parser<unsigned, 10, 2, 2>;
     using r_uint14 = qi::uint_parser<unsigned, 10, 2, 4>;
@@ -268,7 +269,8 @@ namespace parser
             }
             else
             {
-                m_hours %= r_uint12()[_pass = (_1 >= 0 && _1 <= max_hours)];
+                // The number of hours is limited by max_hours, not by the number of digits
+                m_hours %= r_uint1n()[_pass = (_1 >= 0 && _1 <= max_hours)];
                 m_minutes %= r_uint12()[_pass = (_1 >= 0 && _1 <= 59)];
                 // Seconds are optional
                 m_duration %= lexeme[
