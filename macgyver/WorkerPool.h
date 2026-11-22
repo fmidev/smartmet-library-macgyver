@@ -133,6 +133,8 @@ namespace Fmi
               }
               lock.lock();
               auto it = items.insert(items.end(), new_item);
+              // Objects may have been released while the lock was not held: keep them
+              it->next_free = first_free_item;
               first_free_item = it;
           }
 

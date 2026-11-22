@@ -230,6 +230,34 @@ BOOST_AUTO_TEST_CASE(factory_failure_does_not_leak_slot)
     obj.reset();
 }
 
+// An object released while another thread is creating a new one must stay available.
+// Here the release is done by the factory itself to make the timing deterministic.
+BOOST_AUTO_TEST_CASE(release_while_growing_keeps_free_object)
+{
+    std::shared_ptr<SlowAdd> held;
+    Fmi::WorkerPool<SlowAdd> pool(
+        [&held]()
+        {
+            held.reset();
+            return std::make_shared<SlowAdd>();
+        },
+        2, 2);
+
+    held = pool.reserve();
+    std::shared_ptr<SlowAdd> second = pool.reserve();  // the first object is released meanwhile
+    BOOST_CHECK_EQUAL(pool.get_curr_pool_size(), 2U);
+    BOOST_CHECK_EQUAL(pool.get_num_reserved(), 1U);
+
+    std::shared_ptr<SlowAdd> third;
+    BOOST_CHECK_MESSAGE(reserve_with_timeout(pool, third),
+                        "reserve() blocked although the pool has a free object");
+    BOOST_CHECK(third != second);
+
+    third.reset();
+    second.reset();
+    held.reset();
+}
+
 #if 0
 // Tests that failure to release object causes SIGABRT [test disabled]
 BOOST_AUTO_TEST_CASE(failure_to_release_object)
