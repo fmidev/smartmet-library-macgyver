@@ -786,6 +786,45 @@ void parse_utc_in_zone()
   TEST_PASSED();
 }
 
+// The epoch parser must not accept trailing garbage
+
+void parse_epoch_garbage()
+{
+  using namespace Fmi;
+  DateTimeParser parser;
+
+  for (const std::string input : {"202301dropthedb", "12345abc"})
+  {
+    try
+    {
+      auto res = parser.parse(input);
+      TEST_FAILED("Should not return result " + tostring(res) + " for input " + input);
+    }
+    catch (const tframe::failed&)
+    {
+      throw;
+    }
+    catch (...)
+    {
+    }
+  }
+
+  try
+  {
+    auto res = parser.parse("12345abc", "epoch");
+    TEST_FAILED("Should not return result " + tostring(res) + " for epoch input 12345abc");
+  }
+  catch (const tframe::failed&)
+  {
+    throw;
+  }
+  catch (...)
+  {
+  }
+
+  TEST_PASSED();
+}
+
 void parse_wintertime()
 {
   using namespace Fmi;
@@ -873,6 +912,7 @@ class tests : public tframe::tests
     TEST(parse_utc_in_zone);
     TEST(parse_basic_date);
     TEST(copy_and_move);
+    TEST(parse_epoch_garbage);
   }
 };
 

@@ -827,7 +827,7 @@ DateTime DateTimeParser::Impl::parse_epoch(const std::string& str) const
     iterator start = str.begin();
     iterator finish = str.end();
 
-    bool success = qi::parse(start, finish, itsEpochParser, target);
+    bool success = qi::parse(start, finish, itsEpochParser >> qi::eoi, target);
 
     if (success)  // parse successful, parsers check that entire input was consumed
       return buildFromEpoch(target);
@@ -1136,7 +1136,7 @@ DateTime DateTimeParser::Impl::match_and_parse(const std::string& str,
 
       iterator start = str.begin();
       iterator finish = str.end();
-      bool success = qi::parse(start, finish, itsEpochParser, target);
+      bool success = qi::parse(start, finish, itsEpochParser >> qi::eoi, target);
       if (success)  // parse successful, parsers check that entire input was consumed
       {
         try
