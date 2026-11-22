@@ -360,6 +360,20 @@ BOOST_AUTO_TEST_CASE(test_inf_2)
     BOOST_CHECK_EQUAL(dt_pos_inf - td_norm, dt_pos_inf);
     BOOST_CHECK_EQUAL(dt_pos_inf + td_neg_inf, ndt);
 
+    // Subtracting an infinity from a normal value changes the sign
+    BOOST_CHECK_EQUAL(dt_norm - td_pos_inf, dt_neg_inf);
+    BOOST_CHECK_EQUAL(dt_norm - td_neg_inf, dt_pos_inf);
+    BOOST_CHECK_EQUAL(dt_norm + td_pos_inf, dt_pos_inf);
+    BOOST_CHECK_EQUAL(dt_norm + td_neg_inf, dt_neg_inf);
+    BOOST_CHECK((dt_norm - dt_pos_inf).is_neg_infinity());
+    BOOST_CHECK((dt_norm - dt_neg_inf).is_pos_infinity());
+    BOOST_CHECK((dt_pos_inf - dt_norm).is_pos_infinity());
+    BOOST_CHECK((dt_neg_inf - dt_norm).is_neg_infinity());
+
+    DateTime tmp = dt_norm;
+    tmp -= td_pos_inf;
+    BOOST_CHECK_EQUAL(tmp, dt_neg_inf);
+
     // FIXME: add missing tests
 
 }
