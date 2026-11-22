@@ -341,6 +341,11 @@ BOOST_AUTO_TEST_CASE(conv_to_simple_string)
   BOOST_CHECK_EQUAL("-01:02:03", Fmi::to_simple_string(-Fmi::TimeDuration(1, 2, 3)));
   BOOST_CHECK_EQUAL("-123:45:43", Fmi::to_simple_string(-dura1));
   BOOST_CHECK_EQUAL("-123456:45:43", Fmi::to_simple_string(-dura2));
+
+  // The string was built from an unterminated buffer, detected reliably only by ASan
+  for (int i = 0; i < 100; i++)
+    BOOST_REQUIRE_EQUAL("2002-Jan-01", Fmi::to_simple_string(Fmi::Date(2002, Jan, 1)));
+  BOOST_CHECK_EQUAL("1999-Dec-31", Fmi::to_simple_string(Fmi::Date(1999, Dec, 31)));
 }
 
 BOOST_AUTO_TEST_CASE(to_http_string)

@@ -572,6 +572,7 @@ std::string to_simple_string(const Fmi::Date& date)
 
     std::array<char, 12> buffer{};
     char* ptr = buffer.data() + buffer.size();
+    *--ptr = '\0';
     unsigned index = day * 2;
     *--ptr = digits[index + 1];
     *--ptr = digits[index];
