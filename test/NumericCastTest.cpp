@@ -77,6 +77,37 @@ TEST_CASE("numeric_cast floating point checks", "[numeric_cast]") {
         );
     }
 
+    SECTION("Float just above the integer range") {
+        // The largest values of the integer types are not exactly representable as
+        // floating point numbers, they are rounded up to the next power of two
+        REQUIRE_THROWS_AS(Fmi::numeric_cast<int32_t>(2147483648.0f), Fmi::Exception);
+        REQUIRE_THROWS_AS(Fmi::numeric_cast<int64_t>(9223372036854775808.0), Fmi::Exception);
+        REQUIRE_THROWS_AS(Fmi::numeric_cast<int64_t>(9223372036854775808.0f), Fmi::Exception);
+
+        REQUIRE(Fmi::numeric_cast<int32_t>(2147483647.0) == std::numeric_limits<int32_t>::max());
+        REQUIRE(Fmi::numeric_cast<int32_t>(-2147483648.0) == std::numeric_limits<int32_t>::min());
+        REQUIRE(Fmi::numeric_cast<int32_t>(2147483520.0f) == 2147483520);
+        REQUIRE(Fmi::numeric_cast<int64_t>(-9223372036854775808.0) ==
+                std::numeric_limits<int64_t>::min());
+    }
+
+    SECTION("NaN to integer") {
+        REQUIRE_THROWS_AS(
+            Fmi::numeric_cast<int32_t>(std::numeric_limits<float>::quiet_NaN()), Fmi::Exception);
+        REQUIRE_THROWS_AS(
+            Fmi::numeric_cast<int64_t>(std::numeric_limits<double>::quiet_NaN()), Fmi::Exception);
+    }
+
+    SECTION("Float to unsigned integer") {
+        REQUIRE(Fmi::numeric_cast<uint32_t>(1.0) == 1u);
+        REQUIRE(Fmi::numeric_cast<uint32_t>(4294967295.0) == 4294967295u);
+        REQUIRE_THROWS_AS(Fmi::numeric_cast<uint32_t>(-1.0), Fmi::Exception);
+        REQUIRE_THROWS_AS(Fmi::numeric_cast<uint32_t>(4294967296.0), Fmi::Exception);
+        REQUIRE_THROWS_AS(Fmi::numeric_cast<uint64_t>(18446744073709551616.0), Fmi::Exception);
+        REQUIRE_THROWS_AS(
+            Fmi::numeric_cast<uint32_t>(std::numeric_limits<double>::quiet_NaN()), Fmi::Exception);
+    }
+
     SECTION("Double to float potential precision loss") {
         double precise_value = 1.23456789012345;
         float float_value = Fmi::numeric_cast<float>(precise_value);

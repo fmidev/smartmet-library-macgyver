@@ -3,7 +3,9 @@
 #include "Exception.h"
 #include "StringConversion.h"
 #include "TypeTraits.h"
+#include <cmath>
 #include <exception>
+#include <limits>
 #include <string>
 #include <type_traits>
 
@@ -51,8 +53,19 @@ numeric_cast(Source value)
     };
 
     try {
+        // Floating point to integer: the largest integer may not be exactly representable
+        // in the floating point type (and target_max is then rounded up), hence compare with
+        // the power of two just above it. The comparisons are also false for NaN.
+        if constexpr (std::is_floating_point<Source>::value && std::is_integral<Target>::value) {
+            const Source limit = std::ldexp(Source(1), std::numeric_limits<Target>::digits);
+            const Source lowest = (std::is_signed<Target>::value ? -limit : Source(0));
+            if (!(value >= lowest && value < limit)) {
+                throw Fmi::Exception(BCP,
+                    make_range_error(value, target_min, target_max, "integer target type"));
+            }
+        }
         // Special handling when Source is unsigned and Target is signed
-        if constexpr (std::is_unsigned<Source>::value && std::is_signed<Target>::value) {
+        else if constexpr (std::is_unsigned<Source>::value && std::is_signed<Target>::value) {
             if (value > target_max) {
                 throw Fmi::Exception(BCP,
                     make_range_error(value, target_min, target_max, "signed target type"));
