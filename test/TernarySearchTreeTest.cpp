@@ -166,6 +166,37 @@ void extended_key()
 
 // ----------------------------------------------------------------------
 
+void size()
+{
+  Fmi::TernarySearchTree<int> tree;
+
+  if (!tree.empty())
+    TEST_FAILED("New tree should be empty");
+  if (tree.size() != 0)
+    TEST_FAILED("New tree should have size 0");
+
+  tree.insert("a", 1);
+  if (tree.empty())
+    TEST_FAILED("Tree should not be empty after an insert");
+  if (tree.size() != 1)
+    TEST_FAILED("Tree should have size 1 after one insert");
+
+  tree.insert("b", 2);
+  tree.insert("a", 3);  // duplicate, not inserted
+  tree.insert("", 4);   // empty key, not inserted
+  if (tree.size() != 2)
+    TEST_FAILED("Tree should have size 2 after two successful inserts");
+
+  if (!tree.contains("a") || !tree.contains("b"))
+    TEST_FAILED("Tree should contain the inserted keys");
+  if (tree.contains("c"))
+    TEST_FAILED("Tree should not contain a key which was not inserted");
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
 void wordlist()
 {
   Fmi::TernarySearchTree<std::string> tree;
@@ -215,6 +246,7 @@ class tests : public tframe::tests
     TEST(find);
     TEST(findprefix);
     TEST(extended_key);
+    TEST(size);
     TEST(wordlist);
   }
 };

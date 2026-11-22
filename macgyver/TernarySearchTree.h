@@ -164,6 +164,7 @@ inline bool TernarySearchTree<T>::insert(const std::string& key, element_type da
       node = node->middle;
     }
     node->value = data;
+    ++count;
     return true;
   }
 
@@ -215,6 +216,7 @@ inline bool TernarySearchTree<T>::insert(const std::string& key, element_type da
     return false;
 
   node->value = data;
+  ++count;
   return true;
 }
 
@@ -223,7 +225,7 @@ inline bool TernarySearchTree<T>::insert(const std::string& key, element_type da
 template <typename T>
 inline bool TernarySearchTree<T>::contains(const std::string& key) const
 {
-  return !find(key).empty();
+  return find(key) != nullptr;
 }
 
 // ----------------------------------------------------------------------
