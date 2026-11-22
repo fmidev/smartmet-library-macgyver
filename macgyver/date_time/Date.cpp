@@ -286,7 +286,7 @@ bool Fmi::date_time::Date::operator>(const Date& other) const
 bool Fmi::date_time::Date::operator>=(const Date& other) const
 {
     if (is_special() || other.is_special())
-        return Fmi::date_time::Base::operator <= (other);
+        return Fmi::date_time::Base::operator >= (other);
 
     return date >= other.date;
 }

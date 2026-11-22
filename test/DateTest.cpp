@@ -352,3 +352,24 @@ BOOST_AUTO_TEST_CASE(serialize_date)
             + d.to_simple_string() + ". Got " + result.to_simple_string());
     }
 }
+
+BOOST_AUTO_TEST_CASE(compare_special_values)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::Date: comparing special values");
+
+    const Date d(2020, 1, 1);
+    const Date pos_inf(Date::POS_INFINITY);
+    const Date neg_inf(Date::NEG_INFINITY);
+
+    BOOST_CHECK(pos_inf > d);
+    BOOST_CHECK(pos_inf >= d);
+    BOOST_CHECK(pos_inf >= pos_inf);
+    BOOST_CHECK(!(d >= pos_inf));
+    BOOST_CHECK(!(neg_inf >= d));
+    BOOST_CHECK(d >= neg_inf);
+
+    BOOST_CHECK(neg_inf < d);
+    BOOST_CHECK(neg_inf <= d);
+    BOOST_CHECK(!(pos_inf <= d));
+}
