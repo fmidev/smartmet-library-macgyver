@@ -399,3 +399,13 @@ BOOST_AUTO_TEST_CASE(from_time_t)
     BOOST_CHECK_EQUAL(Date::from_time_t(-86400), Date(1969, 12, 31));
     BOOST_CHECK_EQUAL(Date::from_time_t(-86401), Date(1969, 12, 30));
 }
+
+// The year is stored in a short: a year which does not fit used to wrap around silently
+BOOST_AUTO_TEST_CASE(year_out_of_range)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::Date with a year out of range");
+
+    BOOST_CHECK_THROW(Date(70000, 1, 1), Fmi::Exception);
+    BOOST_CHECK_THROW(Date(-70000, 1, 1), Fmi::Exception);
+}

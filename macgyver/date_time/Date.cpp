@@ -19,6 +19,10 @@ Fmi::date_time::Date::Date(const Date& other) = default;
 Fmi::date_time::Date::Date(int year, unsigned month, unsigned day)
     : Base(Date::NORMAL)
 {
+    // date::year stores a short, a larger value would wrap around silently
+    if (year < int(date::year::min()) || year > int(date::year::max()))
+        throw Fmi::Exception(BCP, "Invalid date: year " + std::to_string(year) + " is out of range");
+
     date::year year_(year);
     date::month month_(month);
     date::day day_(day);
