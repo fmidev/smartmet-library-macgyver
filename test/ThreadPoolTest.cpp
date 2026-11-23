@@ -224,3 +224,38 @@ BOOST_AUTO_TEST_CASE(join_waits_for_queued_task)
 
   pool.shutdown();
 }
+
+// Growing the pool back while a shrink is still pending must cancel the shrink.
+BOOST_AUTO_TEST_CASE(resize_grow_cancels_pending_shrink)
+{
+  std::atomic<int> started{0};
+  std::atomic<bool> release{false};
+
+  Fmi::ThreadPool::ThreadPool pool(4, 10);
+  pool.setGracefulShutdown(true);
+  pool.start();
+
+  for (int i = 0; i < 4; i++)
+    BOOST_REQUIRE(pool.schedule(
+        [&started, &release]()
+        {
+          ++started;
+          while (!release)
+            boost::this_thread::sleep_for(boost::chrono::milliseconds(5));
+        }));
+
+  auto deadline = boost::chrono::steady_clock::now() + boost::chrono::seconds(5);
+  while (started != 4 && boost::chrono::steady_clock::now() < deadline)
+    boost::this_thread::sleep_for(boost::chrono::milliseconds(5));
+  BOOST_REQUIRE_EQUAL(started, 4);
+
+  // All the workers are busy, so the shrink cannot take place before the tasks end
+  pool.resize(2);
+  pool.resize(4);
+  release = true;
+
+  boost::this_thread::sleep_for(boost::chrono::milliseconds(300));
+  BOOST_CHECK_EQUAL(pool.getPoolSize(), 4U);
+
+  pool.shutdown();
+}

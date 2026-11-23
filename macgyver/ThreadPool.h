@@ -422,7 +422,8 @@ class ThreadPool
   {
     Lock lock(itsMutex);
 
-    if (newSize == itsWorkerCount)
+    // Note: the target differs from the current size while a shrink is pending
+    if (newSize == itsWorkerCount && newSize == itsTargetWorkerCount)
       return;
 
     if (newSize < itsWorkerCount)
