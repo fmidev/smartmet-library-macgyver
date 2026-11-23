@@ -171,12 +171,30 @@ void id_format()
   TEST_PASSED();
 }
 
+// Extra whitespace around the settings is accepted, as libpq does
+void parse_surrounding_whitespace()
+{
+  try
+  {
+    const Fmi::Database::PostgreSQLConnectionOptions opt("  host=localhost  port=5433\tdbname=foo ");
+    if (opt.host != "localhost" || opt.port != 5433 || opt.database != "foo")
+      TEST_FAILED("Wrong settings parsed from a string with extra whitespace");
+    const Fmi::Database::PostgreSQLConnectionOptions empty("");
+  }
+  catch (const Fmi::Exception& e)
+  {
+    TEST_FAILED(std::string("Extra whitespace not accepted: ") + e.what());
+  }
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
   void test(void)
   {
     TEST(parse_options_1);
+    TEST(parse_surrounding_whitespace);
     TEST(parse_dead_connection_detection_options);
     TEST(hide_password_in_exception);
     TEST(hide_password_in_toString);
