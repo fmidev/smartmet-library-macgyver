@@ -166,6 +166,20 @@ void safety()
  */
 // ----------------------------------------------------------------------
 
+// Assigning a value sets all the elements and keeps the size
+void value_assignment()
+{
+  Fmi::Matrix<int> m(3, 2, 1);
+  m = 7;
+  if (m.width() != 3 || m.height() != 2)
+    TEST_FAILED("Matrix size changed when assigning a value");
+  for (int j = 0; j < 2; j++)
+    for (int i = 0; i < 3; i++)
+      if (m(i, j) != 7)
+        TEST_FAILED("Matrix element is not 7 after assigning value 7");
+  TEST_PASSED();
+}
+
 class tests : public tframe::tests
 {
   virtual const char* error_message_prefix() const { return "\n\t"; }
@@ -173,6 +187,7 @@ class tests : public tframe::tests
   {
     TEST(constructors);
     TEST(assignment);
+    TEST(value_assignment);
     TEST(size);
     TEST(elements);
     TEST(safety);

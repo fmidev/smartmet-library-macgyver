@@ -115,7 +115,7 @@ inline Matrix<T, S>& Matrix<T, S>::operator=(const Matrix& other)
 template <typename T, bool S>
 inline Matrix<T, S>& Matrix<T, S>::operator=(const value_type& value)
 {
-  itsData = value;
+  itsData.assign(itsData.size(), value);
   return *this;
 }
 
