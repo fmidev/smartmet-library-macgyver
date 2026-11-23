@@ -25,10 +25,12 @@ class WorkQueue : std::mutex, std::condition_variable
       if (not concurrency)
         throw Fmi::Exception(BCP, "Concurrency must not be zero");
 
+      // Each thread gets a copy of the function: it must not be forwarded, since an
+      // rvalue would be moved to the first thread
       for (unsigned int count{}; count < concurrency; ++count)
         threads.emplace_back(static_cast<void (WorkQueue::*)(Function)>(&WorkQueue::consume),
                              this,
-                             std::forward<Function>(function));
+                             function);
     }
     catch (...)
     {

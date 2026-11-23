@@ -1,6 +1,7 @@
 #include "WorkQueue.h"
 #include <atomic>
 #include <chrono>
+#include <functional>
 #include <future>
 #include <memory>
 #include <thread>
@@ -57,4 +58,22 @@ BOOST_AUTO_TEST_CASE(join_all_twice)
   // The queue cannot be destroyed if it is locked, the destructor would block too
   if (ok)
     delete queue;
+}
+
+// Every worker thread must get a working copy of a callable given as a temporary: it used
+// to be moved to the first thread, which left the other threads with a moved-from object.
+BOOST_AUTO_TEST_CASE(temporary_callable_for_all_threads)
+{
+  std::atomic<int> sum{0};
+  {
+    std::function<void(int)> func = [&sum](int value)
+    {
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      sum += value;
+    };
+    Fmi::WorkQueue<int> queue(std::move(func), 4);
+    for (int i = 1; i <= 20; i++)
+      queue(i);
+  }
+  BOOST_CHECK_EQUAL(sum, 210);
 }
