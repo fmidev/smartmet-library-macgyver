@@ -184,3 +184,31 @@ BOOST_AUTO_TEST_CASE(hashable)
   BOOST_CHECK_EQUAL(hash1, hash3);
   BOOST_CHECK_EQUAL(hash1, hash4);
 }
+
+namespace
+{
+// Fill the stack below the caller with a known byte pattern
+__attribute__((noinline)) void dirty_stack(unsigned char value)
+{
+  volatile unsigned char buffer[512];
+  for (auto& c : buffer)
+    c = value;
+}
+}  // namespace
+
+BOOST_AUTO_TEST_CASE(long_double)
+{
+  BOOST_TEST_MESSAGE(" + Fmi::hash_value for long double");
+
+  // Positive and negative zero are equal and must have the same hash, as for double
+  BOOST_CHECK_EQUAL(Fmi::hash_value(0.0L), Fmi::hash_value(-0.0L));
+  BOOST_CHECK(Fmi::hash_value(1.0L) != Fmi::hash_value(2.0L));
+
+  // The padding bytes of an 80-bit long double must not affect the hash
+  const long double value = 1.0L;
+  dirty_stack(0x55);
+  const auto hash1 = Fmi::hash_value(value);
+  dirty_stack(0xAA);
+  const auto hash2 = Fmi::hash_value(value);
+  BOOST_CHECK_EQUAL(hash1, hash2);
+}

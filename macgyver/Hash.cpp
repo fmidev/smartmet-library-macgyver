@@ -1,8 +1,10 @@
 #include "Hash.h"
 #include "DateTime.h"
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <type_traits>
 
 namespace
@@ -235,8 +237,18 @@ std::size_t hash_value(long double v)
   }
   else
   {
+    // Positive and negative zero must hash equally, as for float and double
+    if (v == 0.0L)
+      v = 0.0L;
+
+    // An 80-bit extended value is stored in 10 bytes, the rest is padding with arbitrary
+    // contents, which must not be hashed.
+    std::array<unsigned char, sizeof(long double)> bytes{};
+    std::memcpy(
+        bytes.data(), &v, std::numeric_limits<long double>::digits == 64 ? 10 : bytes.size());
+
     // Endian-stable hashing of the raw bytes (works for 80- and 128-bit)
-    const auto* p = reinterpret_cast<const unsigned char*>(&v);
+    const auto* p = bytes.data();
     size_t len = sizeof(long double);
     uint64_t acc = 0x27d4eb2f165667c5ULL;
     while (len >= 8)
