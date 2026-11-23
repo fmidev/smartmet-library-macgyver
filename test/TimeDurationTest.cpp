@@ -363,3 +363,19 @@ BOOST_AUTO_TEST_CASE(serialization_test)
                 + ". Got " + td1.to_simple_string());
         }
 }
+
+// The fraction of a second used to be converted through floating point and truncated,
+// which lost a microsecond for some values (0.000249 s became 248 microseconds)
+BOOST_AUTO_TEST_CASE(from_string_microseconds)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimeDuration::from_string with microseconds");
+
+    for (int mks : {1, 249, 251, 489, 498, 999999})
+    {
+        const TimeDuration td = Microseconds(mks);
+        BOOST_CHECK_EQUAL(duration_from_string(td.to_simple_string()), td);
+        BOOST_CHECK_EQUAL(duration_from_string((-td).to_simple_string()), -td);
+    }
+    BOOST_CHECK_EQUAL(duration_from_string("00:00:01.5"), Seconds(1) + Milliseconds(500));
+}
