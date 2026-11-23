@@ -640,6 +640,21 @@ void parse_iso_duration()
   if (res != Fmi::Hours(24) + Fmi::Hours(10) + Fmi::Minutes(20) + Fmi::Seconds(30))
     TEST_FAILED("Failed to parse P1DT10H20M30S correctly, got " + to_simple_string(res));
 
+  // The try-version must not throw if a number is too large
+  try
+  {
+    res = TimeParser::try_parse_iso_duration("P99999999999D");
+    if (!res.is_not_a_date_time())
+      TEST_FAILED("P99999999999D should not be a valid duration, got " + to_simple_string(res));
+    res = TimeParser::try_parse_iso_duration("P99999999999W");
+    if (!res.is_not_a_date_time())
+      TEST_FAILED("P99999999999W should not be a valid duration, got " + to_simple_string(res));
+  }
+  catch (...)
+  {
+    TEST_FAILED("try_parse_iso_duration must not throw for P99999999999D");
+  }
+
   TEST_PASSED();
 }
 
