@@ -500,11 +500,10 @@ class ThreadPool
   void join()
   {
     Lock lock(itsMutex);
-    if (itsActiveCount == 0)
-    {
-      return;
-    }
-    else
+    // A queued task may not have been started yet even if no worker is active: the worker
+    // woken up by schedule() is counted as active only once it gets the mutex. Without
+    // workers (not started, or shut down) there is nothing to wait for.
+    while (itsWorkerCount > 0 && (itsActiveCount != 0 || !itsScheduler.empty()))
     {
       itsAllIdleEvent.wait(lock);
     }

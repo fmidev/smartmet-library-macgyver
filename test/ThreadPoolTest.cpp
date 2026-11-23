@@ -196,3 +196,31 @@ BOOST_AUTO_TEST_CASE(resize_retires_idle_workers)
 
   pool.shutdown();
 }
+
+// join() must wait for a task which has been queued but which no worker has started yet:
+// the woken worker is not counted as active until it gets the mutex back.
+BOOST_AUTO_TEST_CASE(join_waits_for_queued_task)
+{
+  std::atomic<bool> done{false};
+
+  Fmi::ThreadPool::ThreadPool pool(1, 10);
+  pool.setGracefulShutdown(true);
+  pool.start();
+
+  // Wait until the worker is idle
+  const auto deadline = boost::chrono::steady_clock::now() + boost::chrono::seconds(5);
+  while (pool.getActiveCount() != 0 && boost::chrono::steady_clock::now() < deadline)
+    boost::this_thread::sleep_for(boost::chrono::milliseconds(5));
+  BOOST_REQUIRE_EQUAL(pool.getActiveCount(), 0U);
+
+  BOOST_REQUIRE(pool.schedule(
+      [&done]()
+      {
+        boost::this_thread::sleep_for(boost::chrono::milliseconds(100));
+        done = true;
+      }));
+  pool.join();
+  BOOST_CHECK(done);
+
+  pool.shutdown();
+}
