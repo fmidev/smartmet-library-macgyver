@@ -201,6 +201,7 @@ struct Monitor
 
   // generated data:
   time_t lastmodified = 0;
+  time_t lastscanned = 0;  // when the contents were last listed
   Contents contents;
 };
 
@@ -426,7 +427,12 @@ void check_monitor(Monitor& mon, Schedule& schedule)
     // at the directory change time. In such cases we
     // must scan the directory contents.
 
-    if (tchange <= mon.lastmodified && !((mon.mask & DirectoryMonitor::MODIFY) != 0))
+    // The timestamp has a resolution of one second: if the directory was last modified
+    // during the second of the previous scan or later, it may have changed again after
+    // the scan without a change in the timestamp, and it must be scanned once more.
+
+    if (tchange <= mon.lastmodified && tchange < mon.lastscanned &&
+        !((mon.mask & DirectoryMonitor::MODIFY) != 0))
     {
       // nothing to scan since dir timestamp did not change
 
@@ -437,6 +443,7 @@ void check_monitor(Monitor& mon, Schedule& schedule)
     {
       // new listing must be taken since dir timestamp changed
 
+      const std::time_t tscan = std::time(nullptr);
       Contents newcontents = directory_contents(mon.path, mon.hasregex, mon.pattern);
 
       boost::tie(newstatus, changes) = directory_change(mon.contents, newcontents);
@@ -457,6 +464,7 @@ void check_monitor(Monitor& mon, Schedule& schedule)
 
       mon.contents = newcontents;
       mon.lastmodified = tchange ? *tchange : 0;
+      mon.lastscanned = tscan;
 
       std::time_t tnext = std::time(nullptr) + mon.interval;
       schedule.insert(std::make_pair(tnext, mon));
