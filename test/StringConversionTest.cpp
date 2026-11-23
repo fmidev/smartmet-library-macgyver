@@ -516,3 +516,19 @@ BOOST_AUTO_TEST_CASE(opt_out_of_range)
   BOOST_CHECK(!Fmi::stod_opt("1e999"));
   BOOST_CHECK_THROW(Fmi::stof("1e50"), Fmi::Exception);
 }
+
+// Special dates used to be formatted as the first of January 1970
+BOOST_AUTO_TEST_CASE(conv_special_dates)
+{
+  BOOST_TEST_MESSAGE(" + Fmi::to_iso_string() etc for special dates");
+
+  const Fmi::Date nodate(Fmi::Date::NOT_A_DATE_TIME);
+  BOOST_CHECK_EQUAL(nodate.to_iso_string(), Fmi::to_iso_string(nodate));
+  BOOST_CHECK_EQUAL(nodate.to_iso_extended_string(), Fmi::to_iso_extended_string(nodate));
+  BOOST_CHECK_EQUAL(nodate.to_simple_string(), Fmi::to_simple_string(nodate));
+
+  const Fmi::Date pinf(Fmi::Date::POS_INFINITY);
+  BOOST_CHECK_EQUAL(pinf.to_iso_string(), Fmi::to_iso_string(pinf));
+  BOOST_CHECK_EQUAL(pinf.to_iso_extended_string(), Fmi::to_iso_extended_string(pinf));
+  BOOST_CHECK_EQUAL(pinf.to_simple_string(), Fmi::to_simple_string(pinf));
+}

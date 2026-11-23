@@ -564,6 +564,9 @@ std::string to_simple_string(const Fmi::Date& date)
 {
   try
   {
+    if (date.is_special())
+      return date.to_simple_string();
+
     const date::year_month_day ymd(date.get_impl());
     const int year = int(ymd.year());
     check_year(year);
@@ -601,6 +604,9 @@ std::string to_iso_string(const Fmi::Date& date)
 {
   try
   {
+    if (date.is_special())
+      return date.to_iso_string();
+
     const date::year_month_day ymd(date.get_impl());
     const int year = int(ymd.year());
     check_year(year);
@@ -635,6 +641,9 @@ std::string to_iso_extended_string(const Fmi::Date& date)
 {
   try
   {
+    if (date.is_special())
+      return date.to_iso_extended_string();
+
     const date::year_month_day ymd(date.get_impl());
     const int year = int(ymd.year());
     check_year(year);
