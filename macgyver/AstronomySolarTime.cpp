@@ -430,8 +430,12 @@ JulianTime calcJDofNextPrevRiseSet(
   double increment = (next ? 1.0 : -1.0);
   JulianTime time = calcSunriseSetUTC(rise, julianday, latitude, longitude);
 
-  while (!std::isfinite(time))
+  // Near the poles the search can miss the only sunrise of the year, give up after a year
+  for (int days = 0; !std::isfinite(time); ++days)
   {
+    if (days > 366)
+      throw Fmi::Exception(BCP, "Failed to find a sunrise or sunset")
+          .addParameter("latitude", std::to_string(latitude));
     julianday += increment;
     time = calcSunriseSetUTC(rise, julianday, latitude, longitude);
   }
@@ -512,8 +516,13 @@ double next_sunrise_set_search_day(
 std::tuple<double, double, double> calcSunriseSet(
     bool rise, double JD, double latitude, double longitude, double timezone)
 {
-  while (true)
+  // The search may alternate between two days forever near the poles
+  for (int iterations = 0;; ++iterations)
   {
+    if (iterations > 100)
+      throw Fmi::Exception(BCP, "Failed to find a sunrise or sunset")
+          .addParameter("latitude", std::to_string(latitude));
+
     double timeUTC = calcSunriseSetUTC(rise, JD, latitude, longitude);
     double newTimeUTC = calcSunriseSetUTC(rise, JD + timeUTC / 1440.0, latitude, longitude);
 

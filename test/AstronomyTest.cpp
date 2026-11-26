@@ -4,7 +4,11 @@
 
 #include "Astronomy.h"
 #include "TimeParser.h"
+#include "TimeZoneFactory.h"
+#include <chrono>
+#include <future>
 #include <iostream>
+#include <thread>
 
 using namespace std;
 
@@ -530,6 +534,37 @@ int main(int argc, const char **argv)
     }
 
     validate_time(ss.daylength(), td->daylen);
+  }
+
+  // Near the south pole the sunrise search used to loop forever. A result or an exception is
+  // accepted, the call must just return. The thread is detached so that a hang fails the test
+  // instead of hanging it.
+  for (double lat : {-90.0, -89.9})
+  {
+    auto tz = Fmi::TimeZoneFactory::instance().time_zone_from_string("UTC");
+    Fmi::LocalDateTime ldt(Fmi::DateTime(Fmi::Date(2023, 1, 15), Fmi::Hours(12)), tz);
+    auto done = std::make_shared<std::promise<void>>();
+    auto finished = done->get_future();
+    std::thread(
+        [done, ldt, lat]()
+        {
+          try
+          {
+            solar_time(ldt, 25, lat);
+          }
+          catch (...)
+          {
+          }
+          done->set_value();
+        })
+        .detach();
+    if (finished.wait_for(std::chrono::seconds(10)) == std::future_status::ready)
+      cerr << "OK solar_time at latitude " << lat << " returns" << endl;
+    else
+    {
+      cerr << "FAILED solar_time at latitude " << lat << " does not return" << endl;
+      fails++;
+    }
   }
 
   cout << "\n" << fails << " failures.\n";
