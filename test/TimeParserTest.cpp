@@ -680,6 +680,17 @@ void parse_iso_duration()
     TEST_FAILED("try_parse_iso_duration must not throw for P99999999999D");
   }
 
+  // A duration needs at least one element, fractional seconds are kept
+  for (const std::string input : {"P", "PT", "P1DT"})
+  {
+    res = TimeParser::try_parse_iso_duration(input);
+    if (!res.is_not_a_date_time())
+      TEST_FAILED(input + " should not be a valid duration, got " + to_simple_string(res));
+  }
+  res = TimeParser::parse_iso_duration("PT1.5S");
+  if (res != Fmi::Seconds(1) + Fmi::Microseconds(500000))
+    TEST_FAILED("Failed to parse PT1.5S correctly, got " + to_simple_string(res));
+
   TEST_PASSED();
 }
 

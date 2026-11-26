@@ -749,6 +749,26 @@ void parse_iso_duration()
   if (res != Hours(24) + Hours(10) + Minutes(20) + Seconds(30))
     TEST_FAILED("Failed to parse P1DT10H20M30S correctly, got " + to_simple_string(res));
 
+  // A duration needs at least one element, fractional seconds are kept
+  for (const std::string input : {"P", "PT", "P1DT"})
+  {
+    try
+    {
+      res = parser.parse_iso_duration(input);
+      TEST_FAILED(input + " should not be a valid duration, got " + to_simple_string(res));
+    }
+    catch (const tframe::failed&)
+    {
+      throw;
+    }
+    catch (...)
+    {
+    }
+  }
+  res = parser.parse_iso_duration("PT1.5S");
+  if (res != Seconds(1) + Microseconds(500000))
+    TEST_FAILED("Failed to parse PT1.5S correctly, got " + to_simple_string(res));
+
   TEST_PASSED();
 }
 

@@ -418,8 +418,13 @@ Fmi::TimeDuration try_parse_iso_duration(const std::string& str)
     if (!boost::regex_search(str, match, iso8601_long))
       return {};
 
+    // At least one element is required, and at least one time element after a T
+    if (str.size() == 1 || str.back() == 'T')
+      return {};
+
     // years, months, days, tmp , hours, minutes, seconds
     std::vector<int> vec{0, 0, 0, -1, 0, 0, 0};
+    int microseconds = 0;
 
     for (size_t i = 1; i < match.size(); ++i)
     {
@@ -427,6 +432,15 @@ Fmi::TimeDuration try_parse_iso_duration(const std::string& str)
       {
         std::string tmp = match[i];
         tmp.pop_back();
+        const auto pos = tmp.find('.');
+        if (pos != std::string::npos)
+        {
+          // Fractional seconds with microsecond precision
+          std::string fraction = tmp.substr(pos + 1, 6);
+          fraction.append(6 - fraction.size(), '0');
+          microseconds = std::stoi(fraction);
+          tmp.resize(pos);
+        }
         vec[i - 1] = std::stoi(tmp);
       }
     }
@@ -439,7 +453,7 @@ Fmi::TimeDuration try_parse_iso_duration(const std::string& str)
     // Year length 365 and month length 30 are arbitrary choices here
 
     return checked_hours(8760LL * vec[0] + 720LL * vec[1] + 24LL * vec[2]) +
-           Fmi::TimeDuration(vec[4], vec[5], vec[6], 0);
+           Fmi::TimeDuration(vec[4], vec[5], vec[6], microseconds);
   }
   catch (...)
   {
