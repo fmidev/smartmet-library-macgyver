@@ -1199,6 +1199,27 @@ DateTimeParser::DateTimeParser() : impl(new DateTimeParser::Impl) {}
 
 // ----------------------------------------------------------------------
 /*!
+ * \brief Copying creates new parsers, the parsers have no state to copy
+ */
+// ----------------------------------------------------------------------
+
+DateTimeParser::DateTimeParser(const DateTimeParser& /* other */) : impl(new DateTimeParser::Impl)
+{
+}
+
+DateTimeParser::DateTimeParser(DateTimeParser&& other) = default;
+
+DateTimeParser& DateTimeParser::operator=(const DateTimeParser& other)
+{
+  if (this != &other && !impl)
+    impl.reset(new DateTimeParser::Impl);
+  return *this;
+}
+
+DateTimeParser& DateTimeParser::operator=(DateTimeParser&& other) = default;
+
+// ----------------------------------------------------------------------
+/*!
  * \brief Parse a date time in given time zone in the given format
  */
 // ----------------------------------------------------------------------

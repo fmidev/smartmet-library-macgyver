@@ -140,8 +140,6 @@ solar_position_t solar_position(const Fmi::LocalDateTime& ldt, double lon, doubl
 
 solar_position_t solar_position(const DateTime& utc, double lon, double lat);
 
-solar_time_t solar_time(const Fmi::Date& ldate, double lon, double lat);
-
 solar_time_t solar_time(const Fmi::LocalDateTime& ldt, double lon, double lat);
 
 double moonphase(const DateTime& utc);
@@ -151,9 +149,6 @@ lunar_time_t lunar_time(const Fmi::LocalDateTime& ldt,
                         double lon,
                         double lat,
                         bool allow_missing_dates = false);
-std::string moon_rise(const lunar_time_t& lunar_time_t);
-std::string moon_set(const lunar_time_t& lunar_time_t);
-std::string moon_riseset(const lunar_time_t& lunar_time_t);
 
 }  // namespace Astronomy
 }  // namespace Fmi

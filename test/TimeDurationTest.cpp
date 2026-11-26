@@ -379,3 +379,20 @@ BOOST_AUTO_TEST_CASE(from_string_microseconds)
     }
     BOOST_CHECK_EQUAL(duration_from_string("00:00:01.5"), Seconds(1) + Milliseconds(500));
 }
+
+BOOST_AUTO_TEST_CASE(test_TimeDuration_multiply_divide_assign)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimeDuration: operator*= and operator/=");
+
+    using namespace Fmi::date_time;
+
+    TimeDuration td = Minutes(10);
+    td *= 3;
+    BOOST_CHECK_EQUAL(td, Minutes(30));
+    td /= 6;
+    BOOST_CHECK_EQUAL(td, Minutes(5));
+
+    TimeDuration inf(Base::POS_INFINITY);
+    inf *= 2;
+    BOOST_CHECK(inf.is_pos_infinity());
+}

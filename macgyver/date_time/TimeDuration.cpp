@@ -314,6 +314,20 @@ Fmi::date_time::TimeDuration Fmi::date_time::TimeDuration::operator/(int64_t fac
   return TimeDuration(m_duration / factor);
 }
 
+Fmi::date_time::TimeDuration& Fmi::date_time::TimeDuration::operator*=(int64_t factor)
+{
+  if (!is_special())
+    m_duration *= factor;
+  return *this;
+}
+
+Fmi::date_time::TimeDuration& Fmi::date_time::TimeDuration::operator/=(int64_t factor)
+{
+  if (!is_special())
+    m_duration /= factor;
+  return *this;
+}
+
 Fmi::date_time::TimeDuration Fmi::date_time::TimeDuration::operator++(int)
 {
   if (is_special())

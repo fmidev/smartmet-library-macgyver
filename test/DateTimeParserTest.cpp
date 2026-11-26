@@ -653,6 +653,33 @@ void parse_duration()
 
 // ----------------------------------------------------------------------
 /*!
+ * \brief Test copying and moving a parser
+ */
+// ----------------------------------------------------------------------
+
+void copy_and_move()
+{
+  using namespace Fmi;
+  DateTimeParser parser;
+  DateTimeParser copy(parser);
+  DateTimeParser moved(std::move(copy));
+  DateTimeParser assigned;
+  assigned = moved;
+  DateTimeParser move_assigned;
+  move_assigned = std::move(assigned);
+
+  const std::string expected = "2000-Feb-28 12:00:00";
+  for (const DateTimeParser* p : {&parser, &moved, &move_assigned})
+  {
+    auto res = tostring(p->parse("200002281200"));
+    if (res != expected)
+      TEST_FAILED("Expected " + expected + ", got " + res);
+  }
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+/*!
  * \brief Parse ISO8601 durations
  */
 // ----------------------------------------------------------------------
@@ -845,6 +872,7 @@ class tests : public tframe::tests
     TEST(parse_iso_duration);
     TEST(parse_utc_in_zone);
     TEST(parse_basic_date);
+    TEST(copy_and_move);
   }
 };
 

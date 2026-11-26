@@ -113,8 +113,6 @@ namespace Fmi
             static std::optional<DateTime>
             try_parse_string(const std::string& src, bool* have_tz = nullptr);
 
-            static DateTime from_stream(std::istream& is, bool assume_eoi = true);
-
             detail::time_point_t get_impl() const { return m_time_point; }
 
             template <typename ArchiveType>

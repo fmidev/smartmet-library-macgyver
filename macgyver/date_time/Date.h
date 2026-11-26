@@ -109,8 +109,6 @@ namespace Fmi
 
         inline std::tm to_tm(const Date& date) { return date.as_tm(); }
 
-        Date from_tm(const struct tm& tm);
-
         template <typename ArchiveType>
         void Date::save(ArchiveType& archive, const unsigned int /*version*/) const
         {
