@@ -691,6 +691,17 @@ void parse_iso_duration()
   if (res != Fmi::Seconds(1) + Fmi::Microseconds(500000))
     TEST_FAILED("Failed to parse PT1.5S correctly, got " + to_simple_string(res));
 
+  // ISO 8601 does not limit the number of hours, minutes or months
+  res = TimeParser::try_parse_iso_duration("PT36H");
+  if (res != Fmi::Hours(36))
+    TEST_FAILED("Failed to parse PT36H correctly, got " + to_simple_string(res));
+  res = TimeParser::try_parse_iso_duration("PT90M");
+  if (res != Fmi::Minutes(90))
+    TEST_FAILED("Failed to parse PT90M correctly, got " + to_simple_string(res));
+  res = TimeParser::try_parse_iso_duration("P18M");
+  if (res != Fmi::Hours(18 * 720))
+    TEST_FAILED("Failed to parse P18M correctly, got " + to_simple_string(res));
+
   TEST_PASSED();
 }
 

@@ -907,11 +907,6 @@ TimeDuration try_parse_iso_duration(const std::string& str)
       }
     }
 
-    if (vec[1] < 0 || vec[1] > 12)
-      return bad_duration;
-    if (vec[4] < 0 || vec[4] > 24)
-      return bad_duration;
-
     // Year length 365 and month length 30 are arbitrary choices here
 
     return checked_hours(8760LL * vec[0] + 720LL * vec[1] + 24LL * vec[2]) +
