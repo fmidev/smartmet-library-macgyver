@@ -54,7 +54,7 @@ try
     itsConnectionOptions = theConnectionOptions;
     std::size_t numReconnectAttempts = 0;
     if (!reconnectDisabled.load())
-        numReconnectAttempts = (last_failed ? 9 : 2); // If last connection attempt failed, try less times
+        numReconnectAttempts = (last_failed ? 2 : 9); // If last connection attempt failed, try less times
     itsConnection = open_internal(numReconnectAttempts);
     return bool(itsConnection);
 }
@@ -69,7 +69,7 @@ try
 {
     std::size_t numReconnectAttempts = 0;
     if (!reconnectDisabled.load())
-        numReconnectAttempts = (last_failed ? 9 : 2); // If last connection attempt failed, try less times
+        numReconnectAttempts = (last_failed ? 2 : 9); // If last connection attempt failed, try less times
     itsConnection = open_internal(numReconnectAttempts);
     return bool(itsConnection);
 }
