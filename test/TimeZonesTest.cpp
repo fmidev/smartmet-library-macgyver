@@ -43,6 +43,26 @@ void region_list()
 
 // ----------------------------------------------------------------------
 /*
+ * Test is_region: requests can validate a time zone name before using
+ * time_zone_from_string, which falls back to UTC for unknown names
+ */
+// ----------------------------------------------------------------------
+
+void is_region()
+{
+  if (!timezones.is_region("Europe/Helsinki"))
+    TEST_FAILED("Europe/Helsinki should be a known region");
+  if (!timezones.is_region("UTC"))
+    TEST_FAILED("UTC should be a known region");
+  if (timezones.is_region("Europe/Helsingki"))
+    TEST_FAILED("Europe/Helsingki should not be a known region");
+  if (timezones.is_region(""))
+    TEST_FAILED("An empty name should not be a known region");
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+/*
  * Test time_zone_from_region
  */
 // ----------------------------------------------------------------------
@@ -135,6 +155,7 @@ class tests : public tframe::tests
   void test(void)
   {
     TEST(region_list);
+    TEST(is_region);
     TEST(time_zone_from_region);
     TEST(time_zone_from_string);
   }
