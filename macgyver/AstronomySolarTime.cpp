@@ -105,25 +105,6 @@ JulianTime calcJDFromJulianCent(double t)
 }
 #endif
 
-// Function to check if a given year is a leap year
-bool isLeapYear(int yr)
-{
-  return ((yr % 4 == 0 && yr % 100 != 0) || yr % 400 == 0);
-}
-
-// Function to calculate day of year from Julian day
-int calcDoyFromJD(JulianTime jd)
-{
-  auto date = calcDateFromJD(jd);
-  int y = std::get<0>(date);
-  int m = std::get<1>(date);
-  int d = std::get<2>(date);
-  int k = isLeapYear(y ? 1 : 2);
-  int doy = ((275 * m) / 9) - k * ((m + 9) / 12) + d - 30;
-
-  return doy;
-}
-
 // Function to convert radians to degrees
 double radToDeg(double angleRad)
 {
@@ -481,21 +462,23 @@ std::tuple<double, double, double> sunrise_set_result(
 double next_sunrise_set_search_day(
     bool rise, double JD, double latitude, double longitude, double timezone)
 {
-  // no sunrise/set found
-  int doy = calcDoyFromJD(JD);
-
-  // Original NOAA code used lat=66.4 as a reference value here. However, since the latest
-  // code has added refraction terms, the comparison incorrectly deduced that Kuusamo Finland
-  // at latitude 65.96 should be treated as if it were in the southern hemisphere. It is
-  // sufficient to compare the latitude against zero and get Kuusamo to work again.
+  // No sunrise/sunset was found, the sun stays above or below the horizon all day. The sign of
+  // the argument of acos in calcHourAngleSunrise tells which: negative means midnight sun.
   //
-  // Note that we had to modify the day of year limits by one or there would be an infinite
-  // loop since consecutive iterations would alter between the two if-branches for poles.
+  // This used to be decided by day of year limits (80-266 in the north), which made the search
+  // go the wrong way for a few days around the equinoxes near the poles, where the refraction
+  // correction moves the start of the midnight sun or the polar night by several days.
+
+  const double solarDec = calcSunDeclination(calcTimeJulianCent(JD));
+  const double latRad = degToRad(latitude);
+  const double sdRad = degToRad(solarDec);
+  const double HAarg = (std::cos(degToRad(90.833)) / (std::cos(latRad) * std::cos(sdRad)) -
+                        std::tan(latRad) * std::tan(sdRad));
+  const bool midnight_sun = (HAarg < 0);
 
   double jday = 0;
 
-  if (((latitude > 0) && (doy > 80) && (doy < 266)) ||
-      ((latitude < 0) && ((doy < 82) || (doy > 262))))
+  if (midnight_sun)
   {
     // previous sunrise/next sunset
     jday = calcJDofNextPrevRiseSet(!rise, rise, JD, latitude, longitude, timezone);

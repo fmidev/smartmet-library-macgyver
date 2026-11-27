@@ -6,9 +6,11 @@
 #include "TimeParser.h"
 #include "TimeZoneFactory.h"
 #include <chrono>
+#include <cmath>
 #include <future>
 #include <iostream>
 #include <thread>
+#include <vector>
 
 using namespace std;
 
@@ -565,6 +567,68 @@ int main(int argc, const char **argv)
       cerr << "FAILED solar_time at latitude " << lat << " does not return" << endl;
       fails++;
     }
+  }
+
+  // Day lengths at 60-89.5 degrees north and south around the equinoxes and solstices compared
+  // with minutes of sun above the horizon from the low precision almanac formulas. On days with
+  // the sun up or down all day the result must be 24 h or 0 h; transition days, where the
+  // sunrise/sunset search works on one instant of the day, may differ more.
+  {
+    auto rad = [](double d) { return d * M_PI / 180; };
+    auto elevation = [&](double jd, double lat, double lon)
+    {
+      double n = jd - 2451545.0;
+      double L = std::fmod(280.460 + 0.9856474 * n, 360);
+      double g = rad(std::fmod(357.528 + 0.9856003 * n, 360));
+      double lambda = rad(L + 1.915 * std::sin(g) + 0.020 * std::sin(2 * g));
+      double eps = rad(23.439 - 0.0000004 * n);
+      double ra = std::atan2(std::cos(eps) * std::sin(lambda), std::cos(lambda));
+      double dec = std::asin(std::sin(eps) * std::sin(lambda));
+      double gmst = std::fmod(280.46061837 + 360.98564736629 * n, 360);
+      double ha = rad(gmst + lon) - ra;
+      return std::asin(std::sin(rad(lat)) * std::sin(dec) +
+                       std::cos(rad(lat)) * std::cos(dec) * std::cos(ha)) *
+             180 / M_PI;
+    };
+
+    auto tz = Fmi::TimeZoneFactory::instance().time_zone_from_string("UTC");
+    const double lon = 0;
+    unsigned sweep_fails = 0;
+    unsigned count = 0;
+    const std::vector<Fmi::Date> centers = {Fmi::Date(2023, 3, 20),
+                                            Fmi::Date(2023, 6, 21),
+                                            Fmi::Date(2023, 9, 23),
+                                            Fmi::Date(2023, 12, 21),
+                                            Fmi::Date(2024, 3, 20),
+                                            Fmi::Date(2024, 6, 21),
+                                            Fmi::Date(2024, 9, 22),
+                                            Fmi::Date(2024, 12, 21)};
+    for (const auto &center : centers)
+      for (int dd = -20; dd <= 20; dd++)
+        for (double absLat = 60; absLat <= 89.5; absLat += 0.5)
+          for (double lat : {absLat, -absLat})
+          {
+            Fmi::Date day = (Fmi::DateTime(center) + Fmi::Hours(24 * dd)).date();
+            double jd0 = 2451544.5 + (day - Fmi::Date(2000, 1, 1));
+            int up = 0;
+            for (int i = 0; i < 1440; i++)
+              if (elevation(jd0 + (i + 0.5) / 1440, lat, lon) > -0.833)
+                ++up;
+
+            Fmi::LocalDateTime ldt(Fmi::DateTime(day, Fmi::Hours(12)), tz);
+            long minutes = solar_time(ldt, lon, lat).daylength().total_seconds() / 60;
+            long limit = ((up == 0 || up == 1440) ? 30 : 400);
+            ++count;
+            if (std::abs(minutes - up) > limit)
+            {
+              cerr << "FAILED day length at latitude " << lat << " on " << day << ": " << minutes
+                   << " minutes, expected " << up << endl;
+              ++sweep_fails;
+            }
+          }
+    if (sweep_fails == 0)
+      cerr << "OK " << count << " polar day lengths" << endl;
+    fails += sweep_fails;
   }
 
   cout << "\n" << fails << " failures.\n";
