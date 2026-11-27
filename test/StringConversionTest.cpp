@@ -425,6 +425,9 @@ BOOST_AUTO_TEST_CASE(xmlescape)
   std::string input = "< 100";
   std::string output = Fmi::xmlescape(input);
   BOOST_CHECK_EQUAL(output, "&lt; 100");
+
+  // UTF-8 passes through unchanged, control characters are still escaped
+  BOOST_CHECK_EQUAL(Fmi::xmlescape("S\xc3\xa4\xc3\xa4 <\x01>"), "S\xc3\xa4\xc3\xa4 &lt;&#1;&gt;");
 }
 
 BOOST_AUTO_TEST_CASE(safexmlescape)

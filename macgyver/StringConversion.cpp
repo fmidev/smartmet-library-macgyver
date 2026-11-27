@@ -1280,9 +1280,10 @@ std::string xmlescape(const std::string& input)
           output += "&gt;";
           break;
         default:
-          if (pos < 32 || pos > 126)
+          if (static_cast<unsigned char>(pos) < 32 || pos == 127)
           {
-            // Numeric character reference for non-printable ASCII characters
+            // Numeric character reference for non-printable ASCII characters. Bytes >= 0x80
+            // are passed through as is, the input is assumed to be UTF-8.
             output += "&#";
             output += Fmi::to_string(static_cast<int>(pos));
             output += ";";
