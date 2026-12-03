@@ -16,7 +16,7 @@
 
 Summary: macgyver library
 Name: %{SPECNAME}
-Version: 26.12.2
+Version: 26.12.3
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -151,6 +151,9 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Thu Dec  3 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.3-1.fmi
+- Bundled Hinnants date library update
+
 * Wed Dec 2 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.2-1.fmi
 - Fixed date and time parsing and formatting: swapped separators in
   try_parse_iso_extended_string, durations of 100 hours or more, exact fractions of a
