@@ -17,7 +17,7 @@
 Summary: macgyver library
 Name: %{SPECNAME}
 Version: 26.12.3
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-macgyver
@@ -151,6 +151,11 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-2.fmi
+- Stricter request time parsing: reject trailing garbage after epoch times, out-of-range clock fields, empty ISO 8601 durations and malformed HTTP dates
+- Honor Z and UTC offsets on times parsed in a time zone, recognize all ISO zone forms as UTC
+- Accept ISO 8601 durations over 24 hours or 12 months and keep fractional seconds
+
 * Thu Dec  3 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.3-1.fmi
 - Bundled Hinnants date library update
 
