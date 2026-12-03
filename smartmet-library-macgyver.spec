@@ -17,7 +17,7 @@
 Summary: macgyver library
 Name: %{SPECNAME}
 Version: 26.12.3
-Release: 2%{?dist}.fmi
+Release: 3%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-macgyver
@@ -151,6 +151,12 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-3.fmi
+- Fixed ThreadPool active count underflow, join() not waiting for queued tasks and resize() not cancelling a pending shrink
+- Fixed WorkerPool leaking a slot when object creation fails and losing objects released while growing
+- Fixed WorkQueue unlocking in a repeated join_all() and giving moved-from callables to threads
+- AsyncTaskGroup destructor no longer throws
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-2.fmi
 - Stricter request time parsing: reject trailing garbage after epoch times, out-of-range clock fields, empty ISO 8601 durations and malformed HTTP dates
 - Honor Z and UTC offsets on times parsed in a time zone, recognize all ISO zone forms as UTC
