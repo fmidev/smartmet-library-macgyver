@@ -17,7 +17,7 @@
 Summary: macgyver library
 Name: %{SPECNAME}
 Version: 26.12.3
-Release: 3%{?dist}.fmi
+Release: 4%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-macgyver
@@ -151,6 +151,13 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-4.fmi
+- numeric_cast checks the range of floating point values properly
+- Do not hash the padding bytes of a long double
+- DirectoryMonitor notices changes made in the same second as the previous scan
+- PostgreSQL connection retries after a failed attempt are limited as documented
+- Polar sunrise and sunset search direction is decided from the sun
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-3.fmi
 - Fixed ThreadPool active count underflow, join() not waiting for queued tasks and resize() not cancelling a pending shrink
 - Fixed WorkerPool leaking a slot when object creation fails and losing objects released while growing
