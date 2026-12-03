@@ -32,12 +32,20 @@ numeric_cast(Source value)
 
     bool own_error = false;
 
+    // Fmi::to_string has no overloads for long long types
+    const auto str = [](const auto& x) -> std::string {
+        if constexpr (std::is_integral<std::decay_t<decltype(x)>>::value)
+            return std::to_string(x);
+        else
+            return Fmi::to_string(x);
+    };
+
     // Helper function to format range error message
-    const auto make_range_error = [&own_error](const auto& value, const auto& min, const auto& max, const char* type) {
-        const std::string msg = "Value " + Fmi::to_string(value) +
+    const auto make_range_error = [&own_error, &str](const auto& value, const auto& min, const auto& max, const char* type) {
+        const std::string msg = "Value " + str(value) +
                " out of range for " + type + " [" +
-               Fmi::to_string(min) + "..." +
-               Fmi::to_string(max) + "]";
+               str(min) + "..." +
+               str(max) + "]";
         own_error = true;
         return msg;
     };

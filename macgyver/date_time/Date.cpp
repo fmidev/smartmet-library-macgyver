@@ -19,6 +19,10 @@ Fmi::date_time::Date::Date(const Date& other) = default;
 Fmi::date_time::Date::Date(int year, unsigned month, unsigned day)
     : Base(Date::NORMAL)
 {
+    // date::year stores a short, a larger value would wrap around silently
+    if (year < int(date::year::min()) || year > int(date::year::max()))
+        throw Fmi::Exception(BCP, "Invalid date: year " + std::to_string(year) + " is out of range");
+
     date::year year_(year);
     date::month month_(month);
     date::day day_(day);
@@ -114,7 +118,7 @@ std::tm Fmi::date_time::Date::as_tm() const
     tm.tm_hour = 0;
     tm.tm_min = 0;
     tm.tm_sec = 0;
-    tm.tm_wday = int(day_of_week().iso_encoding() - 1);
+    tm.tm_wday = int(day_of_week().c_encoding());
     tm.tm_yday = day_of_year() - 1;
     tm.tm_isdst = -1;
     return tm;
@@ -286,7 +290,7 @@ bool Fmi::date_time::Date::operator>(const Date& other) const
 bool Fmi::date_time::Date::operator>=(const Date& other) const
 {
     if (is_special() || other.is_special())
-        return Fmi::date_time::Base::operator <= (other);
+        return Fmi::date_time::Base::operator >= (other);
 
     return date >= other.date;
 }
@@ -382,7 +386,7 @@ Fmi::date_time::Date& Fmi::date_time::Date::operator -- ()
 Fmi::date_time::Date Fmi::date_time::Date::from_time_t(std::time_t time)
 {
     const Fmi::detail::seconds_t seconds(time);
-    const Fmi::detail::days_t days = std::chrono::duration_cast<Fmi::detail::days_t>(seconds);
+    const Fmi::detail::days_t days = std::chrono::floor<Fmi::detail::days_t>(seconds);
     return epoch + days.count();
 }
 

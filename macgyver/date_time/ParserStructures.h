@@ -55,7 +55,13 @@ namespace parser
 
         int get_mks() const
         {
-            return seconds ? sign * std::stod("0." + seconds->frac_sec) * 1e6 : 0;
+            if (!seconds)
+                return 0;
+            // Exact conversion of the first six decimals: floating point arithmetics
+            // followed by truncation would lose a microsecond for some values
+            std::string frac = seconds->frac_sec.substr(0, 6);
+            frac.resize(6, '0');
+            return sign * std::stoi(frac);
         }
     };
 

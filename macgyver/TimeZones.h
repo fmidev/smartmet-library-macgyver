@@ -24,6 +24,10 @@ class TimeZones
 
   std::vector<std::string> region_list() const;
 
+  // True if the name is a known region. time_zone_from_string returns UTC for unknown names,
+  // use this to report invalid names given in requests.
+  bool is_region(const std::string& id) const;
+
   Fmi::TimeZonePtr time_zone_from_string(const std::string& desc) const;
   Fmi::TimeZonePtr time_zone_from_region(const std::string& id) const;
 

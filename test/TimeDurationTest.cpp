@@ -126,6 +126,51 @@ BOOST_AUTO_TEST_CASE(test_operations)
     BOOST_CHECK_EQUAL(td5 / 2, td1);
 }
 
+BOOST_AUTO_TEST_CASE(test_special_operations)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimeDuration: test operations with special values");
+
+    using namespace Fmi::date_time;
+
+    const TimeDuration td(1, 0, 0);
+    const TimeDuration pos_inf(TimeDuration::POS_INFINITY);
+    const TimeDuration neg_inf(TimeDuration::NEG_INFINITY);
+    const TimeDuration nad(TimeDuration::NOT_A_DATE_TIME);
+
+    BOOST_CHECK((pos_inf + td).is_pos_infinity());
+    BOOST_CHECK((td + pos_inf).is_pos_infinity());
+    BOOST_CHECK((neg_inf + td).is_neg_infinity());
+    BOOST_CHECK((td + neg_inf).is_neg_infinity());
+    BOOST_CHECK((nad + td).is_not_a_date_time());
+    BOOST_CHECK((td + nad).is_not_a_date_time());
+    BOOST_CHECK((pos_inf + neg_inf).is_not_a_date_time());
+
+    BOOST_CHECK((pos_inf - td).is_pos_infinity());
+    BOOST_CHECK((td - pos_inf).is_neg_infinity());
+    BOOST_CHECK((neg_inf - td).is_neg_infinity());
+    BOOST_CHECK((td - neg_inf).is_pos_infinity());
+    BOOST_CHECK((td - nad).is_not_a_date_time());
+    BOOST_CHECK((pos_inf - pos_inf).is_not_a_date_time());
+
+    TimeDuration tmp = td;
+    tmp += pos_inf;
+    BOOST_CHECK(tmp.is_pos_infinity());
+    tmp += td;
+    BOOST_CHECK(tmp.is_pos_infinity());
+
+    tmp = td;
+    tmp -= pos_inf;
+    BOOST_CHECK(tmp.is_neg_infinity());
+    tmp -= td;
+    BOOST_CHECK(tmp.is_neg_infinity());
+
+    BOOST_CHECK((-pos_inf).is_pos_infinity() == false);
+    BOOST_CHECK((-pos_inf).is_neg_infinity());
+    BOOST_CHECK((-neg_inf).is_pos_infinity());
+    BOOST_CHECK((-nad).is_not_a_date_time());
+    BOOST_CHECK_EQUAL(-td, TimeDuration(-1, 0, 0));
+}
+
 BOOST_AUTO_TEST_CASE(from_string)
 {
     // FIXME: test also limit support
@@ -149,6 +194,10 @@ BOOST_AUTO_TEST_CASE(from_string)
             , {"+12:11:10", "12:11:10"}
             , {"12:11 ", "12:11:00"}
             , {"10:17", "10:17:00"}
+            , {"99:59:59", nullptr}
+            , {"100:00:00", nullptr}
+            , {"-123:45:43", nullptr}
+            , {"123456:45:43", nullptr}
         };
 
     const auto test_parse = [](const std::string& src) -> Fmi::date_time::TimeDuration
@@ -164,6 +213,25 @@ BOOST_AUTO_TEST_CASE(from_string)
         BOOST_CHECK_NO_THROW(td1 = test_parse(src));
         BOOST_CHECK_EQUAL(td1.to_simple_string(), dst);
     }
+}
+
+BOOST_AUTO_TEST_CASE(from_string_round_trip)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimeDuration::from_string for long durations");
+
+    using namespace Fmi::date_time;
+
+    for (int hours : {0, 1, 24, 99, 100, 1000, 123456})
+    {
+        const TimeDuration td(hours, 2, 3);
+        BOOST_CHECK_EQUAL(duration_from_string(td.to_simple_string()), td);
+        BOOST_CHECK_EQUAL(duration_from_string((-td).to_simple_string()), -td);
+    }
+
+    // The hour limit must still be obeyed
+    BOOST_CHECK_THROW(TimeDuration::from_string("100:00:00", true, 99), Fmi::Exception);
+    BOOST_CHECK_THROW(TimeDuration::from_string("25:00:00", true, 24), Fmi::Exception);
+    BOOST_CHECK_EQUAL(TimeDuration::from_string("24:00:00", true, 24), TimeDuration(24, 0, 0));
 }
 
 BOOST_AUTO_TEST_CASE(from_iso_string)
@@ -294,4 +362,37 @@ BOOST_AUTO_TEST_CASE(serialization_test)
             BOOST_CHECK_MESSAGE(td == td1, "Serialization failed for " + td.to_simple_string()
                 + ". Got " + td1.to_simple_string());
         }
+}
+
+// The fraction of a second used to be converted through floating point and truncated,
+// which lost a microsecond for some values (0.000249 s became 248 microseconds)
+BOOST_AUTO_TEST_CASE(from_string_microseconds)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimeDuration::from_string with microseconds");
+
+    for (int mks : {1, 249, 251, 489, 498, 999999})
+    {
+        const TimeDuration td = Microseconds(mks);
+        BOOST_CHECK_EQUAL(duration_from_string(td.to_simple_string()), td);
+        BOOST_CHECK_EQUAL(duration_from_string((-td).to_simple_string()), -td);
+    }
+    BOOST_CHECK_EQUAL(duration_from_string("00:00:01.5"), Seconds(1) + Milliseconds(500));
+}
+
+BOOST_AUTO_TEST_CASE(test_TimeDuration_multiply_divide_assign)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimeDuration: operator*= and operator/=");
+
+    using namespace Fmi::date_time;
+
+    TimeDuration td = Minutes(10);
+    td *= 3;
+    BOOST_CHECK_EQUAL(td, Minutes(30));
+    td /= 6;
+    BOOST_CHECK_EQUAL(td, Minutes(5));
+
+    TimeDuration inf(Base::POS_INFINITY);
+    inf *= 2;
+    BOOST_CHECK(inf.is_pos_infinity());
 }

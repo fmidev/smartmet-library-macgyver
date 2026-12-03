@@ -352,3 +352,60 @@ BOOST_AUTO_TEST_CASE(serialize_date)
             + d.to_simple_string() + ". Got " + result.to_simple_string());
     }
 }
+
+BOOST_AUTO_TEST_CASE(compare_special_values)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::Date: comparing special values");
+
+    const Date d(2020, 1, 1);
+    const Date pos_inf(Date::POS_INFINITY);
+    const Date neg_inf(Date::NEG_INFINITY);
+
+    BOOST_CHECK(pos_inf > d);
+    BOOST_CHECK(pos_inf >= d);
+    BOOST_CHECK(pos_inf >= pos_inf);
+    BOOST_CHECK(!(d >= pos_inf));
+    BOOST_CHECK(!(neg_inf >= d));
+    BOOST_CHECK(d >= neg_inf);
+
+    BOOST_CHECK(neg_inf < d);
+    BOOST_CHECK(neg_inf <= d);
+    BOOST_CHECK(!(pos_inf <= d));
+}
+
+BOOST_AUTO_TEST_CASE(as_tm_weekday)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::Date: as_tm weekday");
+
+    // 2024-02-18 is a Sunday, tm_wday is days since Sunday
+    for (int i = 0; i < 7; i++)
+    {
+        const Date d(2024, 2, 18 + i);
+        BOOST_CHECK_EQUAL(d.as_tm().tm_wday, i);
+    }
+}
+
+BOOST_AUTO_TEST_CASE(from_time_t)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::Date::from_time_t");
+
+    BOOST_CHECK_EQUAL(Date::from_time_t(0), Date(1970, 1, 1));
+    BOOST_CHECK_EQUAL(Date::from_time_t(86399), Date(1970, 1, 1));
+    BOOST_CHECK_EQUAL(Date::from_time_t(86400), Date(1970, 1, 2));
+    BOOST_CHECK_EQUAL(Date::from_time_t(-1), Date(1969, 12, 31));
+    BOOST_CHECK_EQUAL(Date::from_time_t(-86400), Date(1969, 12, 31));
+    BOOST_CHECK_EQUAL(Date::from_time_t(-86401), Date(1969, 12, 30));
+}
+
+// The year is stored in a short: a year which does not fit used to wrap around silently
+BOOST_AUTO_TEST_CASE(year_out_of_range)
+{
+    using namespace Fmi::date_time;
+    BOOST_TEST_MESSAGE("Fmi::date_time::Date with a year out of range");
+
+    BOOST_CHECK_THROW(Date(70000, 1, 1), Fmi::Exception);
+    BOOST_CHECK_THROW(Date(-70000, 1, 1), Fmi::Exception);
+}

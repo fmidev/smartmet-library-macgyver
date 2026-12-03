@@ -59,6 +59,10 @@ PostgreSQLConnectionOptions::PostgreSQLConnectionOptions(const std::string& conn
     ba::split(parts, conn_str, ba::is_any_of(" \t"), ba::token_compress_on);
     for (const std::string& part : parts)
     {
+      // Leading and trailing whitespace produce empty parts
+      if (part.empty())
+        continue;
+
       const std::size_t p = part.find('=');
       if (p == std::string::npos)
         throw Fmi::Exception(BCP, "Unrecognized part '" + part + "'");

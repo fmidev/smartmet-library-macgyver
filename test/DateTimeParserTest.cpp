@@ -607,6 +607,23 @@ void parse_duration()
   if (res != Seconds(0))
     TEST_FAILED("Failed to parse 0 correctly, got " + to_simple_string(res));
 
+  // Offsets which do not fit into an int must be rejected instead of wrapping around
+  for (const std::string input : {"+4294967295", "+2147483648h", "-2147483649"})
+  {
+    try
+    {
+      res = parser.parse_duration(input);
+      TEST_FAILED("Should fail to parse " + input + ", got " + to_simple_string(res));
+    }
+    catch (const tframe::failed&)
+    {
+      throw;
+    }
+    catch (...)
+    {
+    }
+  }
+
   res = parser.parse_duration("+1");
   if (res != Minutes(1))
     TEST_FAILED("Failed to parse +1 correctly, got " + to_simple_string(res));
@@ -631,6 +648,33 @@ void parse_duration()
   if (res != Hours(7 * 2 * 24))
     TEST_FAILED("Failed to parse +2W correctly, got " + to_simple_string(res));
 
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief Test copying and moving a parser
+ */
+// ----------------------------------------------------------------------
+
+void copy_and_move()
+{
+  using namespace Fmi;
+  DateTimeParser parser;
+  DateTimeParser copy(parser);
+  DateTimeParser moved(std::move(copy));
+  DateTimeParser assigned;
+  assigned = moved;
+  DateTimeParser move_assigned;
+  move_assigned = std::move(assigned);
+
+  const std::string expected = "2000-Feb-28 12:00:00";
+  for (const DateTimeParser* p : {&parser, &moved, &move_assigned})
+  {
+    auto res = tostring(p->parse("200002281200"));
+    if (res != expected)
+      TEST_FAILED("Expected " + expected + ", got " + res);
+  }
   TEST_PASSED();
 }
 
@@ -828,6 +872,7 @@ class tests : public tframe::tests
     TEST(parse_iso_duration);
     TEST(parse_utc_in_zone);
     TEST(parse_basic_date);
+    TEST(copy_and_move);
   }
 };
 

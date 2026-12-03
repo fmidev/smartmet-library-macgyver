@@ -13,6 +13,9 @@ Fmi::AsyncTaskGroup::AsyncTaskGroup(std::size_t max_parallel_tasks)
       stop_requested(false),
       stop_on_error_(false)
 {
+  // add() would wait forever for a free slot
+  if (max_parallel_tasks == 0)
+    throw Fmi::Exception(BCP, "The maximum number of parallel tasks must not be zero");
 }
 
 Fmi::AsyncTaskGroup::~AsyncTaskGroup()

@@ -187,7 +187,13 @@ class PostgreSQLConnection
       Args... args) const
   {
      pqxx::params params(std::forward<Args>(args)...);
-     return exec_params_n(num_rows, theSQLStatement, params);
+     pqxx::result result = exec_params_impl(theSQLStatement, params);
+     if (result.size() != static_cast<decltype(result.size())>(num_rows))
+     {
+       throw Fmi::Exception(BCP,
+           fmt::format("Expected {} rows but got {} rows", num_rows, result.size()));
+     }
+     return result;
   }
 
   /**

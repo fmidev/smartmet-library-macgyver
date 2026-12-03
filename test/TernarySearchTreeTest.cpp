@@ -138,6 +138,65 @@ void findprefix()
   TEST_PASSED();
 }
 
+void extended_key()
+{
+  Fmi::TernarySearchTree<int> tree;
+
+  if (!tree.insert("ii", 1))
+    TEST_FAILED("Failed to insert ii");
+  if (!tree.insert("iisalmi", 2))
+    TEST_FAILED("Failed to insert iisalmi");
+
+  auto res = tree.find("iisalmi");
+  if (!res)
+    TEST_FAILED("Failed to find iisalmi inserted after its prefix ii");
+  if (*res != 2)
+    TEST_FAILED("Found wrong value for iisalmi");
+
+  if (tree.insert("iisalmi", 3))
+    TEST_FAILED("Succeeded to insert iisalmi twice");
+
+  if (tree.findprefix("iis").size() != 1)
+    TEST_FAILED("Should find exactly one match for prefix iis");
+  if (tree.findprefix("ii").size() != 2)
+    TEST_FAILED("Should find exactly two matches for prefix ii");
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
+void size()
+{
+  Fmi::TernarySearchTree<int> tree;
+
+  if (!tree.empty())
+    TEST_FAILED("New tree should be empty");
+  if (tree.size() != 0)
+    TEST_FAILED("New tree should have size 0");
+
+  tree.insert("a", 1);
+  if (tree.empty())
+    TEST_FAILED("Tree should not be empty after an insert");
+  if (tree.size() != 1)
+    TEST_FAILED("Tree should have size 1 after one insert");
+
+  tree.insert("b", 2);
+  tree.insert("a", 3);  // duplicate, not inserted
+  tree.insert("", 4);   // empty key, not inserted
+  if (tree.size() != 2)
+    TEST_FAILED("Tree should have size 2 after two successful inserts");
+
+  if (!tree.contains("a") || !tree.contains("b"))
+    TEST_FAILED("Tree should contain the inserted keys");
+  if (tree.contains("c"))
+    TEST_FAILED("Tree should not contain a key which was not inserted");
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+
 void wordlist()
 {
   Fmi::TernarySearchTree<std::string> tree;
@@ -186,6 +245,8 @@ class tests : public tframe::tests
     TEST(insert_copy);
     TEST(find);
     TEST(findprefix);
+    TEST(extended_key);
+    TEST(size);
     TEST(wordlist);
   }
 };

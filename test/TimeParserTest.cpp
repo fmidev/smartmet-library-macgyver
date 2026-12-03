@@ -552,6 +552,23 @@ void parse_duration()
   if (res != Fmi::Seconds(0))
     TEST_FAILED("Failed to parse 0 correctly, got " + to_simple_string(res));
 
+  // Offsets which do not fit into an int must be rejected instead of wrapping around
+  for (const std::string input : {"+4294967295", "+2147483648h", "-2147483649"})
+  {
+    try
+    {
+      res = TimeParser::parse_duration(input);
+      TEST_FAILED("Should fail to parse " + input + ", got " + to_simple_string(res));
+    }
+    catch (const tframe::failed&)
+    {
+      throw;
+    }
+    catch (...)
+    {
+    }
+  }
+
   res = TimeParser::parse_duration("+1");
   if (res != Fmi::Minutes(1))
     TEST_FAILED("Failed to parse +1 correctly, got " + to_simple_string(res));
@@ -622,6 +639,21 @@ void parse_iso_duration()
   res = TimeParser::parse_iso_duration("P1DT10H20M30S");
   if (res != Fmi::Hours(24) + Fmi::Hours(10) + Fmi::Minutes(20) + Fmi::Seconds(30))
     TEST_FAILED("Failed to parse P1DT10H20M30S correctly, got " + to_simple_string(res));
+
+  // The try-version must not throw if a number is too large
+  try
+  {
+    res = TimeParser::try_parse_iso_duration("P99999999999D");
+    if (!res.is_not_a_date_time())
+      TEST_FAILED("P99999999999D should not be a valid duration, got " + to_simple_string(res));
+    res = TimeParser::try_parse_iso_duration("P99999999999W");
+    if (!res.is_not_a_date_time())
+      TEST_FAILED("P99999999999W should not be a valid duration, got " + to_simple_string(res));
+  }
+  catch (...)
+  {
+    TEST_FAILED("try_parse_iso_duration must not throw for P99999999999D");
+  }
 
   TEST_PASSED();
 }

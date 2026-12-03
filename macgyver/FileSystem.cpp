@@ -68,7 +68,7 @@ fs::path Fmi::unique_path(const fs::path& model)
 
     auto random_char = []() -> char {
         constexpr char charset[] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-        constexpr std::size_t max_index = sizeof(charset) - 1;
+        constexpr std::size_t max_index = sizeof(charset) - 2;  // skip the terminating NUL
         std::mt19937 generator(std::random_device{}());
         std::uniform_int_distribution<> distribution(0, max_index);
         return charset[distribution(generator)];
@@ -84,7 +84,7 @@ fs::path Fmi::unique_path(const fs::path& model)
             }
         }
 
-        if (num_tries > max_tries)
+        if (++num_tries > max_tries)
         {
             throw Fmi::Exception(BCP, "Failed to generate unique path - too many tries");
         }

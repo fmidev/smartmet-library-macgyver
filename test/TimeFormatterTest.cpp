@@ -95,6 +95,16 @@ void format_sql()
   if ((res = tf->format(Fmi::DateTime(Fmi::Date(2000, 2, 28), Fmi::Hours(5) + Fmi::Minutes(15)))) != ok)
     TEST_FAILED("Expected " + ok + ", got " + res);
 
+  // Special values must not be modified
+  for (auto type : {Fmi::DateTime::NOT_A_DATE_TIME, Fmi::DateTime::POS_INFINITY,
+                    Fmi::DateTime::NEG_INFINITY})
+  {
+    const Fmi::DateTime t(type);
+    ok = t.to_iso_extended_string();
+    if ((res = tf->format(t)) != ok)
+      TEST_FAILED("Expected " + ok + ", got " + res);
+  }
+
   TEST_PASSED();
 }
 

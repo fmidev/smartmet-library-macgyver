@@ -165,8 +165,8 @@ Fmi::date_time::Base::sub_impl(Fmi::date_time::Base::Type a, Fmi::date_time::Bas
     case NORMAL:
         switch (b)
         {
-        case NEG_INFINITY:     return NEG_INFINITY;
-        case POS_INFINITY:     return POS_INFINITY;
+        case NEG_INFINITY:     return POS_INFINITY;
+        case POS_INFINITY:     return NEG_INFINITY;
         case NORMAL:           return NORMAL;
         default:               return NOT_A_DATE_TIME;
         }

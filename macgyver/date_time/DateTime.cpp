@@ -448,7 +448,7 @@ struct std::tm Fmi::date_time::DateTime::as_tm() const
     result.tm_year = ymd.year - 1900;
     result.tm_mon = ymd.month - 1;
     result.tm_mday = ymd.day;
-    result.tm_wday = date_.day_of_week().iso_encoding();
+    result.tm_wday = date_.day_of_week().c_encoding();
     result.tm_yday = date_.day_of_year() - 1;
     result.tm_hour = time.hours();
     result.tm_min = time.minutes();
@@ -704,8 +704,8 @@ Fmi::date_time::DateTime::try_parse_iso_extended_string(
 {
     using namespace boost::spirit::qi;
     using namespace Fmi::date_time::parser;
-    DateParser<iterator, char> p_date(':', true);
-    DurationParser<iterator, char> p_time('-', false, 24);
+    DateParser<iterator, char> p_date('-', true);
+    DurationParser<iterator, char> p_time(':', false, 24);
     rule<iterator> date_time_separator = char_('T');
     const auto result = try_parse(BCP, str, p_date, p_time, date_time_separator, have_tz);
     return result;

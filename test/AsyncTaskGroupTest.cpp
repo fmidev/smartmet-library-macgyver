@@ -105,6 +105,20 @@ void task_throws_not_std_exception()
   TEST_PASSED();
 }
 
+// A group which may run no tasks at all could only wait forever in add()
+void zero_parallel_tasks()
+{
+  try
+  {
+    Fmi::AsyncTaskGroup tg(0);
+    TEST_FAILED("A task group with zero parallel tasks should not be accepted");
+  }
+  catch (const Fmi::Exception&)
+  {
+  }
+  TEST_PASSED();
+}
+
 void large_number_of_tasks()
 {
   bool failed = false;
@@ -291,6 +305,7 @@ class tests : public tframe::tests
     TEST(single_task);
     TEST(several_tasks);
     TEST(task_throws_not_std_exception);
+    TEST(zero_parallel_tasks);
     TEST(large_number_of_tasks);
     TEST(test_interrupting_1);
     TEST(try_adding_task_after_stop_request);

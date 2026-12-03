@@ -82,6 +82,17 @@ vector<string> TimeZones::region_list() const
 }
 // ----------------------------------------------------------------------
 /*!
+ * \brief Test whether the name is a known region
+ */
+// ----------------------------------------------------------------------
+
+bool TimeZones::is_region(const string& id) const
+{
+  return (itsPimple->itsKnownZones.find(id) != itsPimple->itsKnownZones.end());
+}
+
+// ----------------------------------------------------------------------
+/*!
  * \brief Create a time zone given a region name
  */
 // ----------------------------------------------------------------------

@@ -156,7 +156,8 @@ std::string SqlFormatter::format(const DateTime& t) const
   try
   {
     std::string tmp = Fmi::to_iso_extended_string(t);
-    tmp[10] = ' ';
+    if (tmp.size() > 10 && tmp[10] == 'T')  // not for special values
+      tmp[10] = ' ';
     return tmp;
   }
   catch (...)
@@ -176,7 +177,8 @@ std::string SqlFormatter::format(const Fmi::LocalDateTime& t) const
   try
   {
     std::string tmp = Fmi::to_iso_extended_string(t.local_time());
-    tmp[10] = ' ';
+    if (tmp.size() > 10 && tmp[10] == 'T')  // not for special values
+      tmp[10] = ' ';
     return tmp;
   }
   catch (...)

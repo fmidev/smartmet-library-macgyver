@@ -111,6 +111,13 @@ BOOST_AUTO_TEST_CASE(to_tm)
     BOOST_CHECK_EQUAL(int(test.tm_min), 2);
     BOOST_CHECK_EQUAL(int(test.tm_sec), 3);
     BOOST_CHECK_EQUAL(int(test.tm_isdst), -1);
+
+    // 2024-02-18 is a Sunday, tm_wday is days since Sunday
+    for (int i = 0; i < 7; i++)
+    {
+        const DateTime dt(Date(2024, 2, 18 + i), TimeDuration(1, 2, 3));
+        BOOST_CHECK_EQUAL(dt.as_tm().tm_wday, i);
+    }
 }
 
 BOOST_AUTO_TEST_CASE(to_time_t)
@@ -243,6 +250,23 @@ BOOST_AUTO_TEST_CASE(time_from_iso_extended_string)
     }
 }
 
+BOOST_AUTO_TEST_CASE(try_parse_iso_extended_string)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::DateTime::try_parse_iso_extended_string");
+
+    const auto ok = make_datetime(2024, 1, 2, 3, 4, 5);
+
+    const auto res = Fmi::date_time::DateTime::try_parse_iso_extended_string("2024-01-02T03:04:05");
+    BOOST_REQUIRE(bool(res));
+    BOOST_CHECK_EQUAL(*res, ok);
+
+    BOOST_CHECK(!Fmi::date_time::DateTime::try_parse_iso_extended_string("2024:01:02T03-04-05"));
+
+    BOOST_CHECK_EQUAL(Fmi::date_time::try_parse_iso("2024-01-02T03:04:05", nullptr), ok);
+    BOOST_CHECK_EQUAL(Fmi::date_time::parse_iso("2024-01-02T03:04:05"), ok);
+    BOOST_CHECK_EQUAL(Fmi::date_time::parse_iso("20240102T030405"), ok);
+}
+
 BOOST_AUTO_TEST_CASE(test_serialization_1)
 {
     BOOST_TEST_MESSAGE("Fmi::date_time::DateTime: serialization (text archive)");
@@ -335,6 +359,20 @@ BOOST_AUTO_TEST_CASE(test_inf_2)
 
     BOOST_CHECK_EQUAL(dt_pos_inf - td_norm, dt_pos_inf);
     BOOST_CHECK_EQUAL(dt_pos_inf + td_neg_inf, ndt);
+
+    // Subtracting an infinity from a normal value changes the sign
+    BOOST_CHECK_EQUAL(dt_norm - td_pos_inf, dt_neg_inf);
+    BOOST_CHECK_EQUAL(dt_norm - td_neg_inf, dt_pos_inf);
+    BOOST_CHECK_EQUAL(dt_norm + td_pos_inf, dt_pos_inf);
+    BOOST_CHECK_EQUAL(dt_norm + td_neg_inf, dt_neg_inf);
+    BOOST_CHECK((dt_norm - dt_pos_inf).is_neg_infinity());
+    BOOST_CHECK((dt_norm - dt_neg_inf).is_pos_infinity());
+    BOOST_CHECK((dt_pos_inf - dt_norm).is_pos_infinity());
+    BOOST_CHECK((dt_neg_inf - dt_norm).is_neg_infinity());
+
+    DateTime tmp = dt_norm;
+    tmp -= td_pos_inf;
+    BOOST_CHECK_EQUAL(tmp, dt_neg_inf);
 
     // FIXME: add missing tests
 

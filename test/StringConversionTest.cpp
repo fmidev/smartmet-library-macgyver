@@ -297,6 +297,15 @@ BOOST_AUTO_TEST_CASE(conv_to_iso_string)
   // Fmi::Date u --date='@2147483647' --> Tue Jan 19 03:14:07 EET 2038
   Fmi::DateTime time4(Fmi::Date(2038, Jan, 19), Fmi::TimeDuration(3, 14, 7));
   BOOST_CHECK_EQUAL("20380119T031407", Fmi::to_iso_string(std::time_t(2147483647)));
+
+  // Durations, including 100 hours or more
+  BOOST_CHECK_EQUAL("010203", Fmi::to_iso_string(Fmi::TimeDuration(1, 2, 3)));
+  BOOST_CHECK_EQUAL("-010203", Fmi::to_iso_string(-Fmi::TimeDuration(1, 2, 3)));
+  BOOST_CHECK_EQUAL("990000", Fmi::to_iso_string(Fmi::TimeDuration(99, 0, 0)));
+  BOOST_CHECK_EQUAL("1000000", Fmi::to_iso_string(Fmi::TimeDuration(100, 0, 0)));
+  BOOST_CHECK_EQUAL("1234543", Fmi::to_iso_string(Fmi::TimeDuration(123, 45, 43)));
+  BOOST_CHECK_EQUAL("-1234543", Fmi::to_iso_string(-Fmi::TimeDuration(123, 45, 43)));
+  BOOST_CHECK_EQUAL("1234564543", Fmi::to_iso_string(Fmi::TimeDuration(123456, 45, 43)));
 }
 
 BOOST_AUTO_TEST_CASE(conv_to_iso_extended_string)
@@ -328,6 +337,15 @@ BOOST_AUTO_TEST_CASE(conv_to_simple_string)
 
   Fmi::TimeDuration dura3(0, 45, 43);
   BOOST_CHECK_EQUAL("00:45:43", Fmi::to_simple_string(dura3));
+
+  BOOST_CHECK_EQUAL("-01:02:03", Fmi::to_simple_string(-Fmi::TimeDuration(1, 2, 3)));
+  BOOST_CHECK_EQUAL("-123:45:43", Fmi::to_simple_string(-dura1));
+  BOOST_CHECK_EQUAL("-123456:45:43", Fmi::to_simple_string(-dura2));
+
+  // The string was built from an unterminated buffer, detected reliably only by ASan
+  for (int i = 0; i < 100; i++)
+    BOOST_REQUIRE_EQUAL("2002-Jan-01", Fmi::to_simple_string(Fmi::Date(2002, Jan, 1)));
+  BOOST_CHECK_EQUAL("1999-Dec-31", Fmi::to_simple_string(Fmi::Date(1999, Dec, 31)));
 }
 
 BOOST_AUTO_TEST_CASE(to_http_string)
@@ -407,6 +425,9 @@ BOOST_AUTO_TEST_CASE(xmlescape)
   std::string input = "< 100";
   std::string output = Fmi::xmlescape(input);
   BOOST_CHECK_EQUAL(output, "&lt; 100");
+
+  // UTF-8 passes through unchanged, control characters are still escaped
+  BOOST_CHECK_EQUAL(Fmi::xmlescape("S\xc3\xa4\xc3\xa4 <\x01>"), "S\xc3\xa4\xc3\xa4 &lt;&#1;&gt;");
 }
 
 BOOST_AUTO_TEST_CASE(safexmlescape)
@@ -497,4 +518,20 @@ BOOST_AUTO_TEST_CASE(opt_out_of_range)
   BOOST_CHECK(!Fmi::stof_opt("1e999"));
   BOOST_CHECK(!Fmi::stod_opt("1e999"));
   BOOST_CHECK_THROW(Fmi::stof("1e50"), Fmi::Exception);
+}
+
+// Special dates used to be formatted as the first of January 1970
+BOOST_AUTO_TEST_CASE(conv_special_dates)
+{
+  BOOST_TEST_MESSAGE(" + Fmi::to_iso_string() etc for special dates");
+
+  const Fmi::Date nodate(Fmi::Date::NOT_A_DATE_TIME);
+  BOOST_CHECK_EQUAL(nodate.to_iso_string(), Fmi::to_iso_string(nodate));
+  BOOST_CHECK_EQUAL(nodate.to_iso_extended_string(), Fmi::to_iso_extended_string(nodate));
+  BOOST_CHECK_EQUAL(nodate.to_simple_string(), Fmi::to_simple_string(nodate));
+
+  const Fmi::Date pinf(Fmi::Date::POS_INFINITY);
+  BOOST_CHECK_EQUAL(pinf.to_iso_string(), Fmi::to_iso_string(pinf));
+  BOOST_CHECK_EQUAL(pinf.to_iso_extended_string(), Fmi::to_iso_extended_string(pinf));
+  BOOST_CHECK_EQUAL(pinf.to_simple_string(), Fmi::to_simple_string(pinf));
 }

@@ -236,11 +236,25 @@ bool Fmi::date_time::TimeDuration::operator>=(const TimeDuration& other) const
   return m_duration >= other.m_duration;
 }
 
+Fmi::date_time::TimeDuration Fmi::date_time::TimeDuration::operator-() const
+{
+  if (is_pos_infinity())
+    return TimeDuration(NEG_INFINITY);
+  if (is_neg_infinity())
+    return TimeDuration(POS_INFINITY);
+  if (is_special())
+    return *this;
+
+  return TimeDuration(-m_duration);
+}
+
 Fmi::date_time::TimeDuration& Fmi::date_time::TimeDuration::operator+=(const TimeDuration& other)
 {
-  if (is_special() && other.is_special())
+  const Type new_type = add_impl(type(), other.type());
+
+  if (new_type != NORMAL)
   {
-    *this = TimeDuration(NOT_A_DATE_TIME);
+    *this = TimeDuration(new_type);
   }
   else
   {
@@ -251,9 +265,11 @@ Fmi::date_time::TimeDuration& Fmi::date_time::TimeDuration::operator+=(const Tim
 
 Fmi::date_time::TimeDuration& Fmi::date_time::TimeDuration::operator-=(const TimeDuration& other)
 {
-  if (is_special() && other.is_special())
+  const Type new_type = sub_impl(type(), other.type());
+
+  if (new_type != NORMAL)
   {
-    *this = TimeDuration(NOT_A_DATE_TIME);
+    *this = TimeDuration(new_type);
   }
   else
   {
@@ -264,16 +280,20 @@ Fmi::date_time::TimeDuration& Fmi::date_time::TimeDuration::operator-=(const Tim
 
 Fmi::date_time::TimeDuration Fmi::date_time::TimeDuration::operator+(const TimeDuration& other) const
 {
-  if (is_special() && other.is_special())
-    return TimeDuration(NOT_A_DATE_TIME);
+  const Type new_type = add_impl(type(), other.type());
+
+  if (new_type != NORMAL)
+    return TimeDuration(new_type);
 
   return TimeDuration(m_duration + other.m_duration);
 }
 
 Fmi::date_time::TimeDuration Fmi::date_time::TimeDuration::operator-(const TimeDuration& other) const
 {
-  if (is_special() && other.is_special())
-    return TimeDuration(NOT_A_DATE_TIME);
+  const Type new_type = sub_impl(type(), other.type());
+
+  if (new_type != NORMAL)
+    return TimeDuration(new_type);
 
   return TimeDuration(m_duration - other.m_duration);
 }
@@ -292,6 +312,20 @@ Fmi::date_time::TimeDuration Fmi::date_time::TimeDuration::operator/(int64_t fac
     return *this;
 
   return TimeDuration(m_duration / factor);
+}
+
+Fmi::date_time::TimeDuration& Fmi::date_time::TimeDuration::operator*=(int64_t factor)
+{
+  if (!is_special())
+    m_duration *= factor;
+  return *this;
+}
+
+Fmi::date_time::TimeDuration& Fmi::date_time::TimeDuration::operator/=(int64_t factor)
+{
+  if (!is_special())
+    m_duration /= factor;
+  return *this;
 }
 
 Fmi::date_time::TimeDuration Fmi::date_time::TimeDuration::operator++(int)

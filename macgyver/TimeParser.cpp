@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <exception>
 #include <limits>
+#include <stdexcept>
 #include <vector>
 
 namespace
@@ -785,6 +786,10 @@ TimeDuration try_parse_duration(const std::string& str)
     if (!success)
       return bad_duration;
 
+    // The value is parsed as unsigned, do not let it wrap around
+    if (target.value > static_cast<unsigned int>(std::numeric_limits<int>::max()))
+      return bad_duration;
+
     int offset_value = 0;
 
     // Handle the sign
@@ -897,6 +902,11 @@ TimeDuration try_parse_iso_duration(const std::string& str)
 
     return checked_hours(8760LL * vec[0] + 720LL * vec[1] + 24LL * vec[2]) +
            TimeDuration(vec[4], vec[5], vec[6], 0);
+  }
+  catch (const std::out_of_range&)
+  {
+    // A number which does not fit into an int
+    return bad_duration;
   }
   catch (...)
   {

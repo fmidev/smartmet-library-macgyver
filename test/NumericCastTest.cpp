@@ -103,3 +103,15 @@ TEST_CASE("numeric_cast edge cases", "[numeric_cast]") {
         REQUIRE(Fmi::numeric_cast<float>(0) == 0.0f);
     }
 }
+
+TEST_CASE("numeric_cast from long long types", "[numeric_cast]") {
+    SECTION("long long to size_t") {
+        REQUIRE(Fmi::numeric_cast<std::size_t>(42LL) == 42U);
+        REQUIRE_THROWS_AS(Fmi::numeric_cast<std::size_t>(-1LL), Fmi::Exception);
+    }
+
+    SECTION("unsigned long long to int") {
+        REQUIRE(Fmi::numeric_cast<int>(42ULL) == 42);
+        REQUIRE_THROWS_AS(Fmi::numeric_cast<int>(1ULL << 40), Fmi::Exception);
+    }
+}

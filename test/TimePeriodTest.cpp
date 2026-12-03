@@ -171,3 +171,24 @@ BOOST_AUTO_TEST_CASE(inf_1)
     BOOST_CHECK(!period3.contains(period1));
     BOOST_CHECK_EQUAL(period1.intersection(period3), period2);
 }
+
+BOOST_AUTO_TEST_CASE(ordering)
+{
+    BOOST_TEST_MESSAGE("Fmi::date_time::TimePeriod<>: ordering operators");
+    const DateTime t1(Date(2024, 2, 16), TimeDuration(0, 0, 0));
+    const DateTime t2(Date(2024, 2, 16), TimeDuration(1, 0, 0));
+    const DateTime t3(Date(2024, 2, 16), TimeDuration(2, 0, 0));
+    const DateTime t4(Date(2024, 2, 16), TimeDuration(3, 0, 0));
+
+    const TimePeriod<DateTime> p1(t1, t2);
+    const TimePeriod<DateTime> p2(t2, t3);
+    const TimePeriod<DateTime> p3(t3, t4);
+
+    BOOST_CHECK(p1 < p3);
+    BOOST_CHECK(!(p1 < p2));
+    BOOST_CHECK(p1 <= p2);
+    BOOST_CHECK(p3 > p1);
+    BOOST_CHECK(!(p2 > p1));
+    BOOST_CHECK(p2 >= p1);
+    BOOST_CHECK(!(p1 >= p2));
+}

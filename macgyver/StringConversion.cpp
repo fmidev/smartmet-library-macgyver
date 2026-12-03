@@ -440,7 +440,7 @@ std::string to_iso_string(const TimeDuration& duration)
     int seconds = hms.seconds().count();
     int sub_sec = hms.subseconds().count();
 
-    std::array<char, 8> buffer{};
+    std::array<char, 40> buffer{};
     char* ptr = buffer.data() + buffer.size();
     *--ptr = '\0';
     unsigned index = seconds * 2;
@@ -449,9 +449,25 @@ std::string to_iso_string(const TimeDuration& duration)
     index = minutes * 2;
     *--ptr = digits[index + 1];
     *--ptr = digits[index];
-    index = hours * 2;
-    *--ptr = digits[index + 1];
-    *--ptr = digits[index];
+
+    const bool long_hours = (hours >= 100);
+    while (true)
+    {
+      auto h = hours % 100;
+
+      index = h * 2;
+      *--ptr = digits[index + 1];
+      *--ptr = digits[index];
+
+      hours /= 100;
+      if (hours == 0)
+        break;
+    }
+
+    // Avoid 0123mmss
+    if (long_hours && *ptr == '0')
+      ++ptr;
+
     if (is_negative)
       *--ptr = '-';
     std::string ret(ptr);
@@ -496,6 +512,7 @@ std::string to_simple_string(const TimeDuration& duration)
     *--ptr = digits[index];
     *--ptr = ':';
 
+    const bool long_hours = (hours >= 100);
     while (true)
     {
       auto h = hours % 100;
@@ -510,7 +527,7 @@ std::string to_simple_string(const TimeDuration& duration)
     }
 
     // Avoid 0123:mm:ss
-    if (duration.hours() >= 100 && *ptr == '0')
+    if (long_hours && *ptr == '0')
       ++ptr;
 
     if (is_negative)
@@ -547,6 +564,9 @@ std::string to_simple_string(const Fmi::Date& date)
 {
   try
   {
+    if (date.is_special())
+      return date.to_simple_string();
+
     const date::year_month_day ymd(date.get_impl());
     const int year = int(ymd.year());
     check_year(year);
@@ -555,6 +575,7 @@ std::string to_simple_string(const Fmi::Date& date)
 
     std::array<char, 12> buffer{};
     char* ptr = buffer.data() + buffer.size();
+    *--ptr = '\0';
     unsigned index = day * 2;
     *--ptr = digits[index + 1];
     *--ptr = digits[index];
@@ -583,6 +604,9 @@ std::string to_iso_string(const Fmi::Date& date)
 {
   try
   {
+    if (date.is_special())
+      return date.to_iso_string();
+
     const date::year_month_day ymd(date.get_impl());
     const int year = int(ymd.year());
     check_year(year);
@@ -617,6 +641,9 @@ std::string to_iso_extended_string(const Fmi::Date& date)
 {
   try
   {
+    if (date.is_special())
+      return date.to_iso_extended_string();
+
     const date::year_month_day ymd(date.get_impl());
     const int year = int(ymd.year());
     check_year(year);
@@ -1253,9 +1280,10 @@ std::string xmlescape(const std::string& input)
           output += "&gt;";
           break;
         default:
-          if (pos < 32 || pos > 126)
+          if (static_cast<unsigned char>(pos) < 32 || pos == 127)
           {
-            // Numeric character reference for non-printable ASCII characters
+            // Numeric character reference for non-printable ASCII characters. Bytes >= 0x80
+            // are passed through as is, the input is assumed to be UTF-8.
             output += "&#";
             output += Fmi::to_string(static_cast<int>(pos));
             output += ";";

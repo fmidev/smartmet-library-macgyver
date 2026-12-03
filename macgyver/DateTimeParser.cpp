@@ -991,6 +991,10 @@ TimeDuration DateTimeParser::Impl::try_parse_duration(
     if (!success)
       return {};
 
+    // The value is parsed as unsigned, do not let it wrap around
+    if (target.value > static_cast<unsigned int>(std::numeric_limits<int>::max()))
+      return {};
+
     int offset_value = 0;
 
     // Handle the sign
@@ -1192,6 +1196,27 @@ DateTimeParser::~DateTimeParser() = default;
 // ----------------------------------------------------------------------
 
 DateTimeParser::DateTimeParser() : impl(new DateTimeParser::Impl) {}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief Copying creates new parsers, the parsers have no state to copy
+ */
+// ----------------------------------------------------------------------
+
+DateTimeParser::DateTimeParser(const DateTimeParser& /* other */) : impl(new DateTimeParser::Impl)
+{
+}
+
+DateTimeParser::DateTimeParser(DateTimeParser&& other) = default;
+
+DateTimeParser& DateTimeParser::operator=(const DateTimeParser& other)
+{
+  if (this != &other && !impl)
+    impl.reset(new DateTimeParser::Impl);
+  return *this;
+}
+
+DateTimeParser& DateTimeParser::operator=(DateTimeParser&& other) = default;
 
 // ----------------------------------------------------------------------
 /*!
