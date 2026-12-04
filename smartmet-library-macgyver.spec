@@ -127,6 +127,9 @@ Provides: %{SPECNAME}-devel
 Requires: %{SPECNAME} = %{version}-%{release}
 Requires: ctpp2-devel
 Requires: smartmet-utils-devel >= 26.5.22
+Requires: %{smartmet_boost}-devel
+Requires: %{smartmet_fmt_devel}
+Requires: libpqxx-devel
 Obsoletes: libsmartmet_macgyver-devel < 16.12.20
 
 %description -n %{SPECNAME}-devel
