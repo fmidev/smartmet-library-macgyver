@@ -25,11 +25,33 @@ namespace
         const auto hh = secs / 3600;
         const auto mm = secs / 60 % 60;
         const auto ss = secs % 60;
+        // Written digit by digit, since the time stamps of large outputs are formatted
+        // millions of times and parsing a format string for each one shows in profiles
+        std::string out;
+        out.reserve(19);
+        auto put2 = [&out](int64_t value)
+        {
+            out += static_cast<char>('0' + value / 10);
+            out += static_cast<char>('0' + value % 10);
+        };
+        const int64_t year = static_cast<int>(ymd.year);
+        put2(year / 100);
+        put2(year % 100);
         if (extended)
-            return fmt::format("{:04d}-{:02d}-{:02d}T{:02d}:{:02d}:{:02d}",
-                               ymd.year, ymd.month, ymd.day, hh, mm, ss);
-        return fmt::format("{:04d}{:02d}{:02d}T{:02d}{:02d}{:02d}",
-                           ymd.year, ymd.month, ymd.day, hh, mm, ss);
+            out += '-';
+        put2(static_cast<unsigned>(ymd.month));
+        if (extended)
+            out += '-';
+        put2(static_cast<unsigned>(ymd.day));
+        out += 'T';
+        put2(hh);
+        if (extended)
+            out += ':';
+        put2(mm);
+        if (extended)
+            out += ':';
+        put2(ss);
+        return out;
     }
 
     std::string maybe_discard_seconds_part(std::string&& src)
