@@ -215,8 +215,8 @@ DateTime LocalDateTime::utc_time() const
     if (is_special())
         return DateTime(type());
 
-    TimeDuration diff(get_sys_info().offset);
-    return local_time() - diff;
+    // The zoned time stores the UTC time, hence no time zone lookups are needed
+    return DateTime(detail::time_point_t(ldt.get_sys_time().time_since_epoch()));
 }
 
 LocalDateTime LocalDateTime::to_tz(const TimeZonePtr& zone) const
