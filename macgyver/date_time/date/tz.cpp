@@ -138,6 +138,7 @@ struct index_entry_t {
 #endif
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <tuple>
 #include <vector>
 #include <sys/stat.h>
@@ -2388,6 +2389,21 @@ time_zone::load_sys_info(std::vector<detail::transition>::const_iterator i) cons
     return r;
 }
 
+// FMI: the POSIX rule of the TZif footer covers all times after the last explicit
+// transition, which with the slim tzdata format means practically all current times.
+// Parsing the rule string for each lookup dominated time zone conversions, hence the
+// parsed rules are cached. The cache is thread local to avoid locking, and keyed by the
+// rule string so that a reloaded tzdb cannot leave stale entries behind.
+static const Posix::time_zone&
+cached_posix_zone(const std::string& posix_tz)
+{
+    thread_local std::unordered_map<std::string, Posix::time_zone> cache;
+    auto it = cache.find(posix_tz);
+    if (it == cache.end())
+        it = cache.emplace(posix_tz, Posix::time_zone{posix_tz}).first;
+    return it->second;
+}
+
 sys_info
 time_zone::get_info_impl(sys_seconds tp) const
 {
@@ -2395,7 +2411,7 @@ time_zone::get_info_impl(sys_seconds tp) const
     init();
     if (!posix_tz_.empty() && tp >= transitions_.back().timepoint)
     {
-        auto r = Posix::time_zone{posix_tz_}.get_info(tp);
+        auto r = cached_posix_zone(posix_tz_).get_info(tp);
         r.begin = std::max(r.begin, transitions_.back().timepoint);
         return r;
     }
@@ -2416,7 +2432,7 @@ time_zone::get_info_impl(local_seconds tp) const
     auto clear_of_final = final_tr.timepoint + final_tr.info->offset + days{1};
     if (!posix_tz_.empty() && tp >= local_seconds{clear_of_final.time_since_epoch()})
     {
-        auto i = Posix::time_zone{posix_tz_}.get_info(tp);
+        auto i = cached_posix_zone(posix_tz_).get_info(tp);
         i.first.begin = std::max(i.first.begin, final_tr.timepoint);
         if (i.result != local_info::unique)
             i.second.begin = std::max(i.second.begin, final_tr.timepoint);

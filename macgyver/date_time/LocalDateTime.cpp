@@ -56,10 +56,8 @@ LocalDateTime::LocalDateTime(
 
         try
         {
-            const auto ldt_utc  = detail::zoned_time_t(
-                TimeZonePtr::utc_zone_ptr(),
-                detail::time_point_t(time.get_impl()) );
-            const auto sys_time = ldt_utc.get_sys_time();
+            // The input is a UTC time, no time zone lookup is needed to convert it
+            const detail::sys_time_t sys_time(time.get_impl().time_since_epoch());
             ldt = detail::zoned_time_t(tz.zone_ptr(), sys_time);
             set_type(NORMAL);
         }

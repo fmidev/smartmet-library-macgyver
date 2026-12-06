@@ -16,8 +16,8 @@
 
 Summary: macgyver library
 Name: %{SPECNAME}
-Version: 26.12.3
-Release: 4%{?dist}.fmi
+Version: 26.12.6
+Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-macgyver
@@ -154,6 +154,9 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Sun Dec 6 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.6-1.fmi
+- Faster time handling: LocalDateTime::utc_time and construction from UTC time need no time zone lookups, the POSIX rules of time zones are parsed only once per thread, ISO time stamps are formatted without a format string
+
 * Thu Dec 3 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.3-4.fmi
 - numeric_cast checks the range of floating point values properly
 - Do not hash the padding bytes of a long double
