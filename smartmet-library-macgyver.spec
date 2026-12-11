@@ -17,7 +17,7 @@
 Summary: macgyver library
 Name: %{SPECNAME}
 Version: 26.12.11
-Release: 1%{?dist}.fmi
+Release: 2%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-macgyver
@@ -154,6 +154,9 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Fri Dec 11 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.11-2.fmi
+- Match time zone region names case insensitively
+
 * Fri Dec 11 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.11-1.fmi
 - AtomicSharedPtr uses std::atomic<std::shared_ptr> when the standard library has it (C++20); std::atomic_load etc for shared_ptr are deprecated in C++20
 - Removed redundant destructor declarations
