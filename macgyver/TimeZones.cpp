@@ -8,6 +8,7 @@
 #include "DateTime.h"
 #include "Exception.h"
 #include "LocalDateTime.h"
+#include "StringConversion.h"
 #include <memory>
 #include <unordered_map>
 #include <utility>
@@ -38,6 +39,8 @@ class TimeZones::Pimple
           throw Fmi::Exception(BCP, "Unknown timezone definition").addParameter("ID", id);
 
         itsKnownZones[id] = ptr;
+        // The first region wins should two names differ only by case
+        itsLowerCaseZones.emplace(Fmi::ascii_tolower_copy(id), ptr);
       }
     }
     catch (...)
@@ -45,8 +48,24 @@ class TimeZones::Pimple
       throw Fmi::Exception::Trace(BCP, "Operation failed!");
     }
   }
+
+  // Exact name first, then case insensitively (gmt, europe/helsinki etc). Null if unknown.
+  const Fmi::TimeZonePtr* find(const string& id) const
+  {
+    auto exact = itsKnownZones.find(id);
+    if (exact != itsKnownZones.end())
+      return &exact->second;
+
+    auto lower = itsLowerCaseZones.find(Fmi::ascii_tolower_copy(id));
+    if (lower != itsLowerCaseZones.end())
+      return &lower->second;
+
+    return nullptr;
+  }
+
   const date::tzdb& itsRegions;
   std::unordered_map<std::string, Fmi::TimeZonePtr> itsKnownZones;
+  std::unordered_map<std::string, Fmi::TimeZonePtr> itsLowerCaseZones;
 };
 
 // ----------------------------------------------------------------------
@@ -88,7 +107,7 @@ vector<string> TimeZones::region_list() const
 
 bool TimeZones::is_region(const string& id) const
 {
-  return (itsPimple->itsKnownZones.find(id) != itsPimple->itsKnownZones.end());
+  return itsPimple->find(id) != nullptr;
 }
 
 // ----------------------------------------------------------------------
@@ -101,9 +120,9 @@ Fmi::TimeZonePtr TimeZones::time_zone_from_region(const string& id) const
 {
   try
   {
-    auto value = itsPimple->itsKnownZones.find(id);
-    if (value != itsPimple->itsKnownZones.end())
-      return value->second;
+    const auto* value = itsPimple->find(id);
+    if (value != nullptr)
+      return *value;
 
     throw Fmi::Exception(BCP, "TimeZones does not recognize region '" + id + "'");
   }
@@ -124,9 +143,9 @@ Fmi::TimeZonePtr TimeZones::time_zone_from_string(const string& desc) const
   try
   {
     // Try region name at first
-    auto value = itsPimple->itsKnownZones.find(desc);
-    if (value != itsPimple->itsKnownZones.end())
-      return value->second;
+    const auto* value = itsPimple->find(desc);
+    if (value != nullptr)
+      return *value;
 
     // FIXME: POSIX TZ descriptions are not supported currently
     // Try POSIX TZ description (may throw) if region name is unknown

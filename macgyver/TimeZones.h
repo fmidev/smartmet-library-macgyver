@@ -26,6 +26,9 @@ class TimeZones
 
   // True if the name is a known region. time_zone_from_string returns UTC for unknown names,
   // use this to report invalid names given in requests.
+  //
+  // Region names are matched case insensitively (gmt, europe/helsinki) if there is no exact
+  // match, also in time_zone_from_string and time_zone_from_region.
   bool is_region(const std::string& id) const;
 
   Fmi::TimeZonePtr time_zone_from_string(const std::string& desc) const;

@@ -5,10 +5,12 @@
  */
 // ======================================================================
 
+#include "StringConversion.h"
 #include "TimeZones.h"
 #include <boost/lexical_cast.hpp>
 #include <regression/tframe.h>
 #include <iostream>
+#include <map>
 #include <string>
 
 using namespace std;
@@ -58,6 +60,53 @@ void is_region()
     TEST_FAILED("Europe/Helsingki should not be a known region");
   if (timezones.is_region(""))
     TEST_FAILED("An empty name should not be a known region");
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+/*
+ * Test that region names are accepted also when only the case differs
+ */
+// ----------------------------------------------------------------------
+
+void case_insensitive_region()
+{
+  for (const auto* name : {"gmt", "Gmt", "utc", "europe/helsinki", "EUROPE/HELSINKI", "eet",
+                           "america/new_york"})
+    if (!timezones.is_region(name))
+      TEST_FAILED(string(name) + " should be a known region");
+
+  if (timezones.is_region("europe/helsingki"))
+    TEST_FAILED("europe/helsingki should not be a known region");
+
+  // The canonical zone is returned, not UTC
+  auto tz1 = timezones.time_zone_from_string("europe/helsinki");
+  if (!tz1 || tz1->name() != "Europe/Helsinki")
+    TEST_FAILED("europe/helsinki should be Europe/Helsinki, not " +
+                (tz1 ? tz1->name() : string("null")));
+
+  auto tz2 = timezones.time_zone_from_region("EUROPE/HELSINKI");
+  if (tz2->name() != "Europe/Helsinki")
+    TEST_FAILED("EUROPE/HELSINKI should be Europe/Helsinki, not " + tz2->name());
+
+  auto tz3 = timezones.time_zone_from_string("gmt");
+  if (!tz3 || tz3->name() != "GMT")
+    TEST_FAILED("gmt should be GMT, not " + (tz3 ? tz3->name() : string("null")));
+
+  // An exact match is preferred
+  auto tz4 = timezones.time_zone_from_string("EET");
+  if (!tz4 || tz4->name() != "EET")
+    TEST_FAILED("EET should be EET, not " + (tz4 ? tz4->name() : string("null")));
+
+  // No two regions may differ only by case, the case insensitive match would be ambiguous
+  std::map<string, string> seen;
+  for (const auto& region : timezones.region_list())
+  {
+    auto res = seen.emplace(Fmi::ascii_tolower_copy(region), region);
+    if (!res.second && res.first->second != region)
+      TEST_FAILED("Regions " + res.first->second + " and " + region + " differ only by case");
+  }
+
   TEST_PASSED();
 }
 
@@ -156,6 +205,7 @@ class tests : public tframe::tests
   {
     TEST(region_list);
     TEST(is_region);
+    TEST(case_insensitive_region);
     TEST(time_zone_from_region);
     TEST(time_zone_from_string);
   }
