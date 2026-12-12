@@ -16,8 +16,8 @@
 
 Summary: macgyver library
 Name: %{SPECNAME}
-Version: 26.12.11
-Release: 2%{?dist}.fmi
+Version: 26.12.12
+Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
 URL: https://github.com/fmidev/smartmet-library-macgyver
@@ -154,6 +154,9 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-1.fmi
+- An empty PostgreSQL password is left out of the connection string, so libpq uses PGPASSWORD or the password file
+
 * Fri Dec 11 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.11-2.fmi
 - Match time zone region names case insensitively
 
