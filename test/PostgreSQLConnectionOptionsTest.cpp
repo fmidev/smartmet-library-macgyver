@@ -90,6 +90,23 @@ void parse_dead_connection_detection_options()
   TEST_PASSED();
 }
 
+void empty_password_left_out()
+{
+  Fmi::Database::PostgreSQLConnectionOptions opt;
+  opt.host = "db.example.com";
+  opt.database = "example";
+  opt.username = "foo";
+  opt.connect_timeout = 30;
+
+  const std::string conn_str = opt;
+  const std::string expected =
+      "host=db.example.com dbname=example port=5432 user=foo connect_timeout=30";
+  if (conn_str != expected)
+    TEST_FAILED("'" + conn_str + "' <=> '" + expected + "'");
+
+  TEST_PASSED();
+}
+
 void hide_password_in_exception()
 {
   const std::map<std::string, std::string> testcases{
@@ -196,6 +213,7 @@ class tests : public tframe::tests
     TEST(parse_options_1);
     TEST(parse_surrounding_whitespace);
     TEST(parse_dead_connection_detection_options);
+    TEST(empty_password_left_out);
     TEST(hide_password_in_exception);
     TEST(hide_password_in_toString);
     TEST(id_format);

@@ -120,8 +120,10 @@ std::string PostgreSQLConnectionOptions::toString(bool hidePassword) const
   {
     ss << " password=***";
   }
-  else
+  else if (!password.empty())
   {
+    // An empty value would make libpq read the next keyword as the password. Leaving the
+    // password out lets libpq take it from PGPASSWORD or the password file instead.
     ss << " password=" << password;
   }
 #if 0
