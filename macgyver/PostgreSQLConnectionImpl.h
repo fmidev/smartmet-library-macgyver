@@ -25,6 +25,13 @@ namespace Fmi
 {
 namespace Database
 {
+    // Wraps the exception being handled like Fmi::Exception::Trace, and marks the result
+    // as a temporary service failure if the database connection was lost or could not be
+    // opened, or if the server refuses service for the time being. May only be called in
+    // a catch block.
+    Fmi::Exception trace_failure(const char* theFile, int theLine, const char* theFunction,
+                                 std::string theMessage);
+
     class PostgreSQLConnection::Impl final
     {
         mutable std::shared_ptr<pqxx::connection> itsConnection;  // PostgreSQL connection

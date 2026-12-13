@@ -15,6 +15,53 @@ static_assert(PQXX_VERSION_MAJOR >= 7, "pqxx version 7 or higher is required");
 
 namespace
 {
+// True if the exception being handled means the database is not available right now,
+// as opposed to the query or its parameters being in error
+bool is_connection_failure()
+{
+    try
+    {
+        throw;
+    }
+    catch (const pqxx::broken_connection&)
+    {
+        return true;
+    }
+    catch (const pqxx::sql_error& e)
+    {
+        // Class 08: connection exception, class 53: insufficient resources (such as too many
+        // connections), 57P01-57P03: the server is shutting down or starting up. A statement
+        // timeout (57014) is not included, a heavy query may well be the cause of it.
+        const std::string& state = e.sqlstate();
+        return (state.compare(0, 2, "08") == 0 || state.compare(0, 2, "53") == 0 ||
+                state == "57P01" || state == "57P02" || state == "57P03");
+    }
+    catch (const Fmi::Exception& e)
+    {
+        return e.isServiceUnavailable();
+    }
+    catch (...)
+    {
+        return false;
+    }
+}
+}  // namespace
+
+Fmi::Exception Fmi::Database::trace_failure(const char* theFile,
+                                            int theLine,
+                                            const char* theFunction,
+                                            std::string theMessage)
+{
+    const bool unavailable = is_connection_failure();
+    Fmi::Exception error =
+        Fmi::Exception::Trace(theFile, theLine, theFunction, std::move(theMessage));
+    if (unavailable)
+        error.setServiceUnavailable();
+    return error;
+}
+
+namespace
+{
     pqxx::result transaction_exec_params(
         pqxx::transaction_base& transaction,
         const std::string& sql,
@@ -60,7 +107,7 @@ try
 }
 catch (const std::exception& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error opening PostgreSQL connection to "
+    throw Fmi::Database::trace_failure(BCP, "Error opening PostgreSQL connection to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -75,7 +122,7 @@ try
 }
 catch (const std::exception& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error reopening PostgreSQL connection to "
+    throw Fmi::Database::trace_failure(BCP, "Error reopening PostgreSQL connection to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -94,7 +141,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error starting PostgreSQL transaction to "
+    throw Fmi::Database::trace_failure(BCP, "Error starting PostgreSQL transaction to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -108,7 +155,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error ending PostgreSQL transaction to "
+    throw Fmi::Database::trace_failure(BCP, "Error ending PostgreSQL transaction to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -124,7 +171,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error committing PostgreSQL transaction to "
+    throw Fmi::Database::trace_failure(BCP, "Error committing PostgreSQL transaction to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -151,7 +198,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error executing SQL in PostgreSQL transaction to "
+    throw Fmi::Database::trace_failure(BCP, "Error executing SQL in PostgreSQL transaction to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -167,7 +214,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error executing SQL in PostgreSQL non-transaction to "
+    throw Fmi::Database::trace_failure(BCP, "Error executing SQL in PostgreSQL non-transaction to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -179,7 +226,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error quoting string for PostgreSQL connection to "
+    throw Fmi::Database::trace_failure(BCP, "Error quoting string for PostgreSQL connection to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -222,7 +269,7 @@ try
 catch (const pqxx::failure& e)
 {
     itsEncoding = theEncoding;
-    throw Fmi::Exception::Trace(BCP, "Error setting client encoding for PostgreSQL connection to "
+    throw Fmi::Database::trace_failure(BCP, "Error setting client encoding for PostgreSQL connection to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -234,7 +281,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error registering prepared SQL statement '" + name
+    throw Fmi::Database::trace_failure(BCP, "Error registering prepared SQL statement '" + name
         + "' for PostgreSQL connection to " + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -249,7 +296,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error unregistering prepared SQL statement '" + name
+    throw Fmi::Database::trace_failure(BCP, "Error unregistering prepared SQL statement '" + name
         + "' for PostgreSQL connection to " + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -491,7 +538,8 @@ std::size_t PostgreSQLConnection::Impl::try_stream(
         // Rows already passed on cannot be taken back, so the query cannot be retried
         if (rows > 0)
             throw Fmi::Exception(BCP, "PostgreSQL connection to " + fmt::format("{}", getId())
-                + " broken after " + std::to_string(rows) + " rows: " + e.what());
+                + " broken after " + std::to_string(rows) + " rows: " + e.what())
+                .setServiceUnavailable();
         throw;
     }
     const auto end = std::chrono::high_resolution_clock::now();
@@ -527,7 +575,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error executing prepared SQL statement '" + name
+    throw Fmi::Database::trace_failure(BCP, "Error executing prepared SQL statement '" + name
         + "' for PostgreSQL connection to " + fmt::format("{}", getId()) + ": " + e.what());
 }
 
@@ -552,7 +600,7 @@ try
 }
 catch (const pqxx::failure& e)
 {
-    throw Fmi::Exception::Trace(BCP, "Error executing SQL statement for PostgreSQL connection to "
+    throw Fmi::Database::trace_failure(BCP, "Error executing SQL statement for PostgreSQL connection to "
         + fmt::format("{}", getId()) + ": " + e.what());
 }
 

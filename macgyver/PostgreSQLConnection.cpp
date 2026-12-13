@@ -97,7 +97,7 @@ PostgreSQLConnectionOptions::PostgreSQLConnectionOptions(const std::string& conn
   {
     boost::regex pwmask{R"(\bpassword=\S+)"};
     const auto cstr{boost::regex_replace(conn_str, pwmask, "password=***")};
-    throw Fmi::Exception::Trace(BCP, "Failed to parse connection string '" + cstr + "'");
+    throw trace_failure(BCP, "Failed to parse connection string '" + cstr + "'");
   }
 }
 
@@ -166,7 +166,7 @@ bool PostgreSQLConnection::open(const PostgreSQLConnectionOptions& theConnection
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -178,7 +178,7 @@ bool PostgreSQLConnection::reopen() const
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -190,7 +190,7 @@ void PostgreSQLConnection::close() const
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -207,7 +207,7 @@ std::string PostgreSQLConnection::quote(const std::string& theString) const
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -219,7 +219,7 @@ pqxx::result PostgreSQLConnection::executeNonTransaction(const std::string& theS
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -231,7 +231,7 @@ pqxx::result PostgreSQLConnection::execute(const std::string& theSQLStatement) c
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -244,7 +244,7 @@ try
 }
 catch (...)
 {
-  auto error = Fmi::Exception::Trace(BCP, "Operation failed!");
+  auto error = trace_failure(BCP, "Operation failed!");
   error.addParameter("SQL statement", theSQLStatement);
   error.addParameter("Database address", fmt::format("{}", getId()));
   throw error;
@@ -262,7 +262,7 @@ try
 }
 catch (...)
 {
-  auto error = Fmi::Exception::Trace(BCP, "Operation failed!");
+  auto error = trace_failure(BCP, "Operation failed!");
   error.addParameter("SQL statement", theSQLStatement);
   error.addParameter("Database address", fmt::format("{}", getId()));
   throw error;
@@ -279,7 +279,7 @@ try
 }
 catch (...)
 {
-  auto error = Fmi::Exception::Trace(BCP, "Operation failed!");
+  auto error = trace_failure(BCP, "Operation failed!");
   error.addParameter("SQL statement", theSQLStatement);
   error.addParameter("Database address", fmt::format("{}", getId()));
   throw error;
@@ -305,7 +305,7 @@ try
 }
 catch(...)
 {
-  auto error = Fmi::Exception::Trace(BCP, "Operation failed!");
+  auto error = trace_failure(BCP, "Operation failed!");
   error.addParameter("Prepared SQL statement name", name);
   error.addParameter("Database address", fmt::format("{}", getId()));
   throw error;
@@ -320,7 +320,7 @@ void PostgreSQLConnection::cancel()
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Transaction cancellation failed!");
+    throw trace_failure(BCP, "Transaction cancellation failed!");
   }
 }
 
@@ -332,7 +332,7 @@ void PostgreSQLConnection::setClientEncoding(const std::string& theEncoding)
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -408,7 +408,7 @@ PostgreSQLConnection::Transaction::Transaction(const PostgreSQLConnection& theCo
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -440,7 +440,7 @@ pqxx::result PostgreSQLConnection::Transaction::execute(const std::string& theSQ
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -454,7 +454,7 @@ try
 }
 catch (...)
 {
-  auto error = Fmi::Exception::Trace(BCP, "Operation failed!");
+  auto error = trace_failure(BCP, "Operation failed!");
   error.addParameter("SQL statement", theSQLStatement);
   error.addParameter("Database address", fmt::format("{}", conn.getId()));
   throw error;
@@ -472,7 +472,7 @@ pqxx::result PostgreSQLConnection::Transaction::exec_prepared(
   }
   catch (...)
   {
-    auto error = Fmi::Exception::Trace(BCP, "Operation failed!");
+    auto error = trace_failure(BCP, "Operation failed!");
     error.addParameter("Prepared SQL statement name", name);
     error.addParameter("Database address", fmt::format("{}", conn.getId()));
     throw error;
@@ -508,7 +508,7 @@ void PostgreSQLConnection::Transaction::commit()
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -529,7 +529,7 @@ void PostgreSQLConnection::Transaction::rollback()
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -545,7 +545,7 @@ PostgreSQLConnection::PreparedSQL::PreparedSQL(const PostgreSQLConnection& theCo
   }
   catch (...)
   {
-    throw Fmi::Exception::Trace(BCP, "Operation failed!");
+    throw trace_failure(BCP, "Operation failed!");
   }
 }
 
@@ -571,7 +571,7 @@ pqxx::result PostgreSQLConnection::PreparedSQL::exec(pqxx::params params) const
   }
   catch (...)
   {
-    auto error = Fmi::Exception::Trace(BCP, "Operation failed!");
+    auto error = trace_failure(BCP, "Operation failed!");
     error.addParameter("Prepared SQL statement name", name);
     error.addParameter("Database address", fmt::format("{}", conn.getId()));
     throw error;

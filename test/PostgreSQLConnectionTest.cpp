@@ -562,3 +562,35 @@ BOOST_AUTO_TEST_CASE(test_stream_in_transaction, * utf::depends_on("get_connecti
     BOOST_CHECK_EQUAL(sum, 15);
     BOOST_CHECK_NO_THROW(transaction->commit());
 }
+
+BOOST_AUTO_TEST_CASE(test_connection_failure_is_service_unavailable,
+    * utf::depends_on("get_connection_options"))
+{
+    // A database which cannot be reached is a service outage, an SQL error is not
+    db::PostgreSQLConnectionOptions opts = env::opts;
+    opts.host = "127.0.0.1";
+    opts.port = 1;  // Nothing listens here
+    // Fail at once instead of retrying. This is process wide, hence the last test.
+    db::PostgreSQLConnection::disableReconnect();
+    db::PostgreSQLConnection conn;
+    try
+    {
+        conn.open(opts);
+        BOOST_FAIL("Connecting to a closed port succeeded");
+    }
+    catch (const Fmi::Exception& e)
+    {
+        BOOST_CHECK(e.isServiceUnavailable());
+    }
+
+    db::PostgreSQLConnection good(env::opts);
+    try
+    {
+        good.executeNonTransaction("SELECT no_such_column FROM pg_type");
+        BOOST_FAIL("An invalid query succeeded");
+    }
+    catch (const Fmi::Exception& e)
+    {
+        BOOST_CHECK(!e.isServiceUnavailable());
+    }
+}

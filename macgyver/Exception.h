@@ -90,6 +90,14 @@ class Exception : public std::exception
 
   Exception& addParameter(const char* _name, std::string _value);
 
+  // Marks a failure of a service the request depends on, such as a lost database connection,
+  // which is expected to go away by itself. Request handlers answer such failures with
+  // 503 Service Unavailable instead of 400 Bad Request. The mark is kept when the exception
+  // is wrapped into another one, and isServiceUnavailable() finds it anywhere in the chain.
+
+  Exception& setServiceUnavailable();
+  bool isServiceUnavailable() const;
+
   const char* what() const noexcept(true) override;
   const char* getWhat() const noexcept(true);
 

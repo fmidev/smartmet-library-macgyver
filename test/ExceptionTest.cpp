@@ -348,6 +348,53 @@ void test_stack_trace_disabled_2()
   TEST_PASSED();
 }
 
+void test_service_unavailable()
+{
+  try
+  {
+    try
+    {
+      try
+      {
+        throw Fmi::Exception(BCP, "Database connection lost").setServiceUnavailable();
+      }
+      catch (...)
+      {
+        throw Fmi::Exception::Trace(BCP, "Query failed");
+      }
+    }
+    catch (...)
+    {
+      // A copy made while wrapping must keep the mark too
+      Fmi::Exception outer(BCP, "Request failed", nullptr);
+      throw Fmi::Exception(outer);
+    }
+  }
+  catch (const Fmi::Exception& e)
+  {
+    if (!e.isServiceUnavailable())
+      TEST_FAILED("The service unavailable mark was lost when wrapping the exception");
+  }
+
+  try
+  {
+    try
+    {
+      throw std::runtime_error("bad parameter");
+    }
+    catch (...)
+    {
+      throw Fmi::Exception::Trace(BCP, "Query failed");
+    }
+  }
+  catch (const Fmi::Exception& e)
+  {
+    if (e.isServiceUnavailable())
+      TEST_FAILED("An unmarked exception was reported as service unavailable");
+  }
+  TEST_PASSED();
+}
+
 // ----------------------------------------------------------------------
 /*!
  * The actual test suite
@@ -367,6 +414,7 @@ class tests : public tframe::tests
     TEST(test_squashing_stack_trace);
     TEST(test_stack_trace_disabled_1);
     TEST(test_stack_trace_disabled_2);
+    TEST(test_service_unavailable);
   }
 };
 

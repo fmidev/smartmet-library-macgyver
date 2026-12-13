@@ -302,6 +302,23 @@ const char* Exception::getParameterValueByIndex(unsigned int _index) const
   return nullptr;
 }
 
+namespace
+{
+const char* const service_unavailable_parameter = "Service unavailable";
+}
+
+Exception& Exception::setServiceUnavailable()
+{
+  if (getParameterValue(service_unavailable_parameter) == nullptr)
+    addParameter(service_unavailable_parameter, "yes");
+  return *this;
+}
+
+bool Exception::isServiceUnavailable() const
+{
+  return getExceptionByParameterName(service_unavailable_parameter) != nullptr;
+}
+
 const Exception* Exception::getExceptionByParameterName(const char* _paramName) const
 {
   if (getParameterValue(_paramName) != nullptr)
