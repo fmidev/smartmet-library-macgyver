@@ -545,7 +545,7 @@ time_zone::get_info(chr::sys_time<Duration> st) const
     }
     else
         r = contant_offset();
-    using seconds = std::chrono::seconds;
+    using seconds [[maybe_unused]] = std::chrono::seconds;
     assert(r.begin <= floor<seconds>(st) && floor<seconds>(st) <= r.end);
     return r;
 }
