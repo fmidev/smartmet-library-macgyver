@@ -42,6 +42,11 @@ class TimeZones::Pimple
         // The first region wins should two names differ only by case
         itsLowerCaseZones.emplace(Fmi::ascii_tolower_copy(id), ptr);
       }
+
+      // Aliases used by existing clients. They are not listed as regions.
+      auto utc = itsKnownZones.find("UTC");
+      if (utc != itsKnownZones.end())
+        itsLowerCaseZones.emplace("utctime", utc->second);
     }
     catch (...)
     {
@@ -108,6 +113,22 @@ vector<string> TimeZones::region_list() const
 bool TimeZones::is_region(const string& id) const
 {
   return itsPimple->find(id) != nullptr;
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief Replace client aliases of a requested time zone by canonical names
+ */
+// ----------------------------------------------------------------------
+
+string TimeZones::canonical_name(const string& name)
+{
+  const auto lower = Fmi::ascii_tolower_copy(name);
+  if (lower == "local")
+    return "localtime";
+  if (lower == "utctime")
+    return "UTC";
+  return name;
 }
 
 // ----------------------------------------------------------------------

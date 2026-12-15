@@ -12,6 +12,8 @@
 #include <iostream>
 #include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 using namespace std;
 using namespace Fmi::date_time;
@@ -98,10 +100,40 @@ void case_insensitive_region()
   if (!tz4 || tz4->name() != "EET")
     TEST_FAILED("EET should be EET, not " + (tz4 ? tz4->name() : string("null")));
 
-  // No two regions may differ only by case, the case insensitive match would be ambiguous
+  // utctime is an alias of UTC used by clients, a typo such as utz is not accepted
+  for (const auto* name : {"utctime", "UTCtime"})
+  {
+    if (!timezones.is_region(name))
+      TEST_FAILED(string(name) + " should be accepted as an alias of UTC");
+    auto tz5 = timezones.time_zone_from_string(name);
+    if (!tz5 || tz5->name() != "UTC")
+      TEST_FAILED(string(name) + " should be UTC, not " + (tz5 ? tz5->name() : string("null")));
+  }
+  if (timezones.is_region("utz"))
+    TEST_FAILED("utz should not be a known region");
+
+  // Client aliases are replaced by canonical names, other names are kept as is
+  const std::vector<std::pair<string, string>> canonical = {{"local", "localtime"},
+                                                            {"Local", "localtime"},
+                                                            {"localtime", "localtime"},
+                                                            {"utctime", "UTC"},
+                                                            {"UTCTIME", "UTC"},
+                                                            {"utz", "utz"},
+                                                            {"Europe/Helsinki", "Europe/Helsinki"}};
+  for (const auto& [name, expected] : canonical)
+  {
+    const auto result = Fmi::TimeZones::canonical_name(name);
+    if (result != expected)
+      TEST_FAILED("canonical_name(" + name + ") should be " + expected + ", not " + result);
+  }
+
+  // No two regions may differ only by case, the case insensitive match would be ambiguous.
+  // Aliases are not listed as regions.
   std::map<string, string> seen;
   for (const auto& region : timezones.region_list())
   {
+    if (Fmi::ascii_tolower_copy(region) == "utctime")
+      TEST_FAILED("The alias utctime should not be listed as a region");
     auto res = seen.emplace(Fmi::ascii_tolower_copy(region), region);
     if (!res.second && res.first->second != region)
       TEST_FAILED("Regions " + res.first->second + " and " + region + " differ only by case");
