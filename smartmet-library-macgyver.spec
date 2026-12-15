@@ -16,7 +16,7 @@
 
 Summary: macgyver library
 Name: %{SPECNAME}
-Version: 26.12.12
+Version: 26.12.15
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -154,6 +154,9 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Tue Dec 15 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.15-1.fmi
+- Accept client time zone aliases local and utctime
+
 * Sat Dec 12 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.12-1.fmi
 - An empty PostgreSQL password is left out of the connection string, so libpq uses PGPASSWORD or the password file
 
