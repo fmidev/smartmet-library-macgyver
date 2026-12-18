@@ -8,12 +8,14 @@
  */
 // ======================================================================
 
+#include "PosixTimeZones.h"
 #include "TimeZoneFactory.h"
 #include "TimeZones.h"
 #include "date_time/LocalDateTime.h"
 #include <regression/tframe.h>
 #include <cstdlib>
 #include <ctime>
+#include <functional>
 #include <iostream>
 #include <string>
 #include <thread>
@@ -35,6 +37,106 @@ const std::time_t summer = 1782907200;
 long offset_at(const Fmi::TimeZonePtr& tz, std::time_t t)
 {
   return static_cast<long>(LocalDateTime(from_time_t(t), tz).offset().total_seconds());
+}
+
+bool throws(const std::function<void()>& theFunction)
+{
+  try
+  {
+    theFunction();
+  }
+  catch (...)
+  {
+    return true;
+  }
+  return false;
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief By default POSIX rules are not accepted as time zone names
+ *
+ * The local time zone given by TZ may still be a POSIX rule.
+ */
+// ----------------------------------------------------------------------
+
+void policy_disabled()
+{
+  using Fmi::PosixTimeZones::Policy;
+  if (Fmi::PosixTimeZones::policy() != Policy::Disabled)
+    TEST_FAILED("POSIX rules should be disabled by default");
+
+  if (timezones.time_zone_from_string(eet)->name() != "UTC")
+    TEST_FAILED("TimeZones should fall back to UTC for a POSIX rule when they are disabled");
+  if (!throws([] { Fmi::TimeZonePtr tz(eet); }))
+    TEST_FAILED("TimeZonePtr should throw for a POSIX rule when they are disabled");
+  if (!throws([] { Fmi::TimeZoneFactory::instance().time_zone_from_string(eet); }))
+    TEST_FAILED("TimeZoneFactory should throw for a POSIX rule when they are disabled");
+
+  // The local time zone (TZ) is resolved directly
+  const auto* local = date::time_zone::locate_posix_zone(eet);
+  if (local == nullptr || local->name() != eet)
+    TEST_FAILED("A POSIX rule should still be usable as the local time zone");
+
+  // which does not make it acceptable as a name
+  if (timezones.time_zone_from_string(eet)->name() != "UTC")
+    TEST_FAILED("Using a rule as the local time zone should not make it acceptable as a name");
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief Only the listed POSIX rules are accepted
+ */
+// ----------------------------------------------------------------------
+
+void policy_listed()
+{
+  using Fmi::PosixTimeZones::Policy;
+  Fmi::PosixTimeZones::set_policy(Policy::Listed);
+
+  const auto allowed = Fmi::PosixTimeZones::allow("<EET>-2<EEST>-3,M3.5.0/03:00,M10.5.0/4");
+  if (allowed->name() != eet)
+    TEST_FAILED("The allowed zone should be named " + eet + ", not " + allowed->name());
+
+  // The rule in any spelling, by all the ways to name a time zone
+  if (timezones.time_zone_from_string(eet) != allowed ||
+      timezones.time_zone_from_string("EET-2EEST,M3.5.0/3,M10.5.0/4:00") != allowed ||
+      Fmi::TimeZonePtr(eet) != allowed ||
+      Fmi::TimeZoneFactory::instance().time_zone_from_string(eet) != allowed)
+    TEST_FAILED("An allowed rule should be accepted in any spelling");
+
+  // Other rules are not accepted
+  const string other = "CET-1CEST,M3.5.0,M10.5.0/3";
+  if (timezones.time_zone_from_string(other)->name() != "UTC")
+    TEST_FAILED("TimeZones should fall back to UTC for a rule not allowed");
+  if (!throws([&] { Fmi::TimeZonePtr tz(other); }))
+    TEST_FAILED("TimeZonePtr should throw for a rule not allowed");
+
+  // Only valid rules can be allowed
+  if (!throws([] { Fmi::PosixTimeZones::allow("Europe/Helsnki"); }))
+    TEST_FAILED("Allowing an invalid rule should throw");
+
+  TEST_PASSED();
+}
+
+// ----------------------------------------------------------------------
+/*!
+ * \brief The rest of the tests accept any valid rule
+ */
+// ----------------------------------------------------------------------
+
+void policy_any()
+{
+  using Fmi::PosixTimeZones::Policy;
+  Fmi::PosixTimeZones::set_policy(Policy::Any);
+  if (Fmi::PosixTimeZones::policy() != Policy::Any)
+    TEST_FAILED("The policy should be Any");
+  if (timezones.time_zone_from_string("CET-1CEST,M3.5.0,M10.5.0/3")->name() !=
+      "CET-1CEST,M3.5.0,M10.5.0/3")
+    TEST_FAILED("Any valid rule should be accepted with the policy Any");
+  TEST_PASSED();
 }
 
 // ----------------------------------------------------------------------
@@ -354,6 +456,25 @@ void limit()
   if (timezones.time_zone_from_string("Europe/Helsinki")->name() != "Europe/Helsinki")
     TEST_FAILED("Regions should not be affected by the limit");
 
+  // No new rule can be allowed
+  if (!throws([] { Fmi::PosixTimeZones::allow("<ZZZ>-2:34:56"); }))
+    TEST_FAILED("Allowing a new rule should throw when the limit has been reached");
+
+  // With the Listed policy lookups of other rules create no zones, hence do not throw
+  using Fmi::PosixTimeZones::Policy;
+  Fmi::PosixTimeZones::set_policy(Policy::Listed);
+  for (int i = 1; i <= 100; i++)
+  {
+    const int m = i % 60;
+    const string other =
+        "<WWW>-" + to_string(i / 60 + 3) + ":" + string(m < 10 ? "0" : "") + to_string(m) + ":17";
+    if (Fmi::PosixTimeZones::find(other) != nullptr ||
+        timezones.time_zone_from_string(other)->name() != "UTC")
+      TEST_FAILED("A rule not allowed should not be accepted: " + other);
+  }
+  if (Fmi::TimeZonePtr(eet) != first)
+    TEST_FAILED("The allowed rule should still be accepted");
+
   TEST_PASSED();
 }
 
@@ -368,6 +489,9 @@ class tests : public tframe::tests
   virtual const char* error_message_prefix() const { return "\n\t"; }
   void test(void)
   {
+    TEST(policy_disabled);
+    TEST(policy_listed);
+    TEST(policy_any);
     TEST(from_string);
     TEST(canonical_form);
     TEST(invalid_rules);

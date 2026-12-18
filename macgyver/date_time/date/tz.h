@@ -812,8 +812,9 @@ public:
     // FMI: a time zone defined only by a POSIX TZ rule string such as
     // "EET-2EEST,M3.5.0/3,M10.5.0/4", named by the canonical form of the rule. Returns
     // nullptr if the string is not a valid rule. The zones are kept for the lifetime of the
-    // process. The number of distinct zones is limited, since the strings may come from
-    // requests: std::runtime_error is thrown for a new rule when the limit has been reached.
+    // process. The number of distinct zones is limited: std::runtime_error is thrown for a
+    // new rule when the limit has been reached. Accepts any valid rule: for trusted strings
+    // such as the TZ environment variable. Names from requests go through Fmi::PosixTimeZones.
     DATE_API static const time_zone* locate_posix_zone(const std::string& rule);
 #endif
 
