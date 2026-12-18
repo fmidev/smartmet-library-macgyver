@@ -1,0 +1,67 @@
+Local changes against original tz.h from Date library (https://github.com/HowardHinnant/date)
+Upstream version: master commit f498019 (v3.0.5 + 36 commits)
+
+diff --git a/include/date/tz.h b/include/date/tz.h
+--- a/include/date/tz.h
++++ b/include/date/tz.h
+@@ -808,6 +808,15 @@
+ 
+     const std::string& name() const NOEXCEPT;
+ 
++#if USE_OS_TZDB
++    // FMI: a time zone defined only by a POSIX TZ rule string such as
++    // "EET-2EEST,M3.5.0/3,M10.5.0/4", named by the canonical form of the rule. Returns
++    // nullptr if the string is not a valid rule. The zones are kept for the lifetime of the
++    // process. The number of distinct zones is limited, since the strings may come from
++    // requests: std::runtime_error is thrown for a new rule when the limit has been reached.
++    DATE_API static const time_zone* locate_posix_zone(const std::string& rule);
++#endif
++
+     template <class Duration> sys_info   get_info(sys_time<Duration> st) const;
+     template <class Duration> local_info get_info(local_time<Duration> tp) const;
+ 
+@@ -2458,7 +2467,7 @@
+       >
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template <class Clock, class Duration, class = void>
+ struct return_from_sys
+ {};
+@@ -2477,7 +2486,7 @@
+       >
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template <class Clock, class Duration, class = void>
+ struct return_to_utc
+ {};
+@@ -2494,7 +2503,7 @@
+           decltype(Clock::to_utc(declval<time_point<Clock, Duration> const&>()))>
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template <class Clock, class Duration, class = void>
+ struct return_from_utc
+ {};
+@@ -2513,7 +2522,7 @@
+       >
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template<typename Clock, typename Duration, typename = void>
+ struct return_to_local
+ {};
+@@ -2532,7 +2541,7 @@
+        >
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template<typename Clock, typename Duration, typename = void>
+ struct return_from_local
+ {};

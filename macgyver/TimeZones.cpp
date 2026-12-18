@@ -168,10 +168,14 @@ Fmi::TimeZonePtr TimeZones::time_zone_from_string(const string& desc) const
     if (value != nullptr)
       return *value;
 
-    // FIXME: POSIX TZ descriptions are not supported currently
-    // Try POSIX TZ description (may throw) if region name is unknown
-    //return Fmi::TimeZonePtr(new boost::local_time::posix_time_zone(desc));
+#if defined(USE_OS_TZDB) && USE_OS_TZDB
+    // A POSIX TZ rule string such as "EET-2EEST,M3.5.0/3,M10.5.0/4". Throws if the rule is
+    // valid but the limit of distinct POSIX time zones has been reached.
+    if (const auto* zone = date::time_zone::locate_posix_zone(desc))
+      return zone;
+#endif
 
+    // Unknown names fall back to UTC
     return {};
   }
   catch (...)

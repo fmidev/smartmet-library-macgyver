@@ -34,6 +34,23 @@ const date::time_zone* load_utc() noexcept
     }
     return nullptr;
 }
+
+// A region name, or a POSIX TZ rule string such as "EET-2EEST,M3.5.0/3,M10.5.0/4"
+const date::time_zone* find_zone(const std::string& name)
+{
+    try
+    {
+        return date::locate_zone(name);
+    }
+    catch (...)
+    {
+#if defined(USE_OS_TZDB) && USE_OS_TZDB
+        if (const auto* zone = date::time_zone::locate_posix_zone(name))
+            return zone;
+#endif
+        throw;
+    }
+}
 }  // namespace
 
 TimeZonePtr TimeZonePtr::utc(load_utc());
@@ -54,7 +71,7 @@ TimeZonePtr::TimeZonePtr() noexcept
 }
 
 TimeZonePtr::TimeZonePtr(const std::string& name)
-    : tz(date::locate_zone(name))
+    : tz(find_zone(name))
 {
     if (!tz)
         throw Fmi::Exception(BCP, "Time zone '" + name + "' not found");

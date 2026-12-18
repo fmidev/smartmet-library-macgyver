@@ -102,8 +102,18 @@ flags (`obj/tz.o` in the Makefile). Updating the system tzdata package updates t
 
 **Time zones.** `Fmi::TimeZoneFactory::instance()` is the process-wide factory:
 
-* `time_zone_from_string("Europe/Helsinki")` looks the name up in the tzdata. POSIX TZ
-  strings such as `EET-2EEST` are not supported.
+* `time_zone_from_string("Europe/Helsinki")` looks the name up in the tzdata. A string
+  that is not a zone name may be a POSIX TZ rule such as `EET-2EEST,M3.5.0/3,M10.5.0/4`
+  (POSIX signs: `EET-2` is two hours east of UTC). The same applies to
+  `Fmi::TimeZones::time_zone_from_string` and `Fmi::TimeZonePtr(const std::string&)`;
+  `Fmi::TimeZones` still falls back to UTC for strings that are neither.
+* POSIX zones are created by `date::time_zone::locate_posix_zone` (an FMI addition to the
+  bundled date library, see `date_time/date/tz.h.diff`) and named by the canonical form of
+  the rule, so equivalent spellings share one zone. Zoned times refer to zones with plain
+  pointers, hence the zones are never freed. Since the strings may come from requests
+  (the `tz` option of the plugins), a rule may be at most 128 characters long and at most
+  1000 distinct rules are accepted per process; after that a new rule is an error, while
+  zones already created and zone names keep working.
 * `time_zone_from_region()` is the same lookup, and `region_list()` lists the known
   zone names.
 * macgyver does not map coordinates to time zones. Use `Fmi::TimeZoneFinder` in

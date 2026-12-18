@@ -106,17 +106,8 @@ Fmi::TimeZonePtr TimeZoneFactory::time_zone_from_string(const string& desc)
 {
   try
   {
-    // Try region name at first
-    Fmi::TimeZonePtr ptr(date::locate_zone(desc));
-
-    // FIXME: POSIX TZ are currently not supported
-    //if (!ptr)
-    //{
-    ////Region name not found: try POSIX TZ description (may throw exception)
-    //ptr.reset(new boost::local_time::posix_time_zone(desc));
-    //}
-
-    return ptr;
+    // A region name or a POSIX TZ rule string
+    return Fmi::TimeZonePtr(desc);
   }
   catch (...)
   {
