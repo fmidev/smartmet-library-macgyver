@@ -16,7 +16,7 @@
 
 Summary: macgyver library
 Name: %{SPECNAME}
-Version: 26.12.15
+Version: 26.12.21
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -154,6 +154,10 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Mon Dec 21 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.21-1.fmi
+- Added Fmi::Exception::setServiceUnavailable() and isServiceUnavailable() for marking failures of a service such as a database, which requests should answer with 503 instead of 400
+- Lost or refused PostgreSQL connections are marked as service unavailable
+
 * Tue Dec 15 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.15-1.fmi
 - Accept client time zone aliases local and utctime
 
