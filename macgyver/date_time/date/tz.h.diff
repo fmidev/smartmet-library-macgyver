@@ -1,0 +1,68 @@
+Local changes against original tz.h from Date library (https://github.com/HowardHinnant/date)
+Upstream version: master commit f498019 (v3.0.5 + 36 commits)
+
+diff --git a/include/date/tz.h b/include/date/tz.h
+--- a/include/date/tz.h
++++ b/include/date/tz.h
+@@ -808,6 +808,16 @@
+ 
+     const std::string& name() const NOEXCEPT;
+ 
++#if USE_OS_TZDB
++    // FMI: a time zone defined only by a POSIX TZ rule string such as
++    // "EET-2EEST,M3.5.0/3,M10.5.0/4", named by the canonical form of the rule. Returns
++    // nullptr if the string is not a valid rule. The zones are kept for the lifetime of the
++    // process. The number of distinct zones is limited: std::runtime_error is thrown for a
++    // new rule when the limit has been reached. Accepts any valid rule: for trusted strings
++    // such as the TZ environment variable. Names from requests go through Fmi::PosixTimeZones.
++    DATE_API static const time_zone* locate_posix_zone(const std::string& rule);
++#endif
++
+     template <class Duration> sys_info   get_info(sys_time<Duration> st) const;
+     template <class Duration> local_info get_info(local_time<Duration> tp) const;
+ 
+@@ -2458,7 +2468,7 @@
+       >
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template <class Clock, class Duration, class = void>
+ struct return_from_sys
+ {};
+@@ -2477,7 +2487,7 @@
+       >
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template <class Clock, class Duration, class = void>
+ struct return_to_utc
+ {};
+@@ -2494,7 +2504,7 @@
+           decltype(Clock::to_utc(declval<time_point<Clock, Duration> const&>()))>
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template <class Clock, class Duration, class = void>
+ struct return_from_utc
+ {};
+@@ -2513,7 +2523,7 @@
+       >
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template<typename Clock, typename Duration, typename = void>
+ struct return_to_local
+ {};
+@@ -2532,7 +2542,7 @@
+        >
+ {};
+ 
+-// Similiar to above
++// Similar to above
+ template<typename Clock, typename Duration, typename = void>
+ struct return_from_local
+ {};
