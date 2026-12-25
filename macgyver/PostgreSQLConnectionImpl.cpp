@@ -32,7 +32,7 @@ bool is_connection_failure()
         // Class 08: connection exception, class 53: insufficient resources (such as too many
         // connections), 57P01-57P03: the server is shutting down or starting up. A statement
         // timeout (57014) is not included, a heavy query may well be the cause of it.
-        const std::string& state = e.sqlstate();
+        const auto& state = e.sqlstate();
         return (state.compare(0, 2, "08") == 0 || state.compare(0, 2, "53") == 0 ||
                 state == "57P01" || state == "57P02" || state == "57P03");
     }
