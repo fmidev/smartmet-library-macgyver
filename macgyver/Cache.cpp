@@ -136,6 +136,13 @@ std::optional<std::string> FileCache::find(std::size_t key)
       ret.resize(size);
       file.read(&ret[0], size);  // Should work, c++11 guarantees strings to be contiguous
 
+      if (static_cast<std::size_t>(file.gcount()) != size)
+      {
+        // The file has been truncated
+        itsMissCount.fetch_add(1, std::memory_order_relaxed);
+        return {};
+      }
+
       itsHitCount.fetch_add(1, std::memory_order_relaxed);
     }
 
@@ -428,7 +435,14 @@ bool FileCache::writeFile(const fs::path& theDir,
 
     file.write(theBuffer, valueSize);
 
-    return !!file;
+    // A full disk may be noticed only when the buffers are flushed
+    file.close();
+    if (file)
+      return true;
+
+    // Do not leave a partial file to be found by the next process
+    fs::remove(fullPath, err);
+    return false;
   }
   catch (...)
   {

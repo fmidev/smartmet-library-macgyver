@@ -5,7 +5,9 @@
 #include <boost/lexical_cast.hpp>
 #include <boost/thread.hpp>
 #include <regression/tframe.h>
+#include <sys/resource.h>
 #include <atomic>
+#include <csignal>
 #include <ctime>
 #include <filesystem>
 #include <iostream>
@@ -14,6 +16,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <unistd.h>
 
 // FIXME: unfortunately no similar function to boost::filesystem::unique_pth is
 //        present in std::filesystem. As result we have to use boost::filesystem in tests
@@ -585,6 +588,53 @@ void testshards()
   TEST_PASSED();
 }
 
+// A value which does not fit on the disk must not be cached, and must not leave a partial file
+void testfilecachefulldisk()
+{
+  const fs::path testdir = fs::temp_directory_path() / ("macgyver_fulldisk_" + std::to_string(getpid()));
+  fs::create_directory(testdir);
+
+  const std::string small(3000, 'a');  // fits into the stream buffer
+  const std::string large(50000, 'b');
+
+  std::string error;
+  {
+    FileCache cache(testdir, 10000000);
+
+    // Limit the file size to simulate a full disk
+    auto old_handler = signal(SIGXFSZ, SIG_IGN);
+    rlimit old_limit{};
+    getrlimit(RLIMIT_FSIZE, &old_limit);
+    rlimit limit = old_limit;
+    limit.rlim_cur = 1000;
+    setrlimit(RLIMIT_FSIZE, &limit);
+
+    const bool ok1 = cache.insert(1, small);
+    const bool ok2 = cache.insert(2, large);
+
+    setrlimit(RLIMIT_FSIZE, &old_limit);
+    signal(SIGXFSZ, old_handler);
+
+    if (ok1 || ok2)
+      error = "FileCache accepted a value which could not be written";
+    else if (cache.find(1) || cache.find(2))
+      error = "FileCache returned a value which could not be written";
+    else if (!cache.insert(1, small) || cache.find(1) != small)
+      error = "FileCache insert failed after the disk was full";
+  }
+
+  // The partial files would be indexed at the next start
+  if (error.empty() && FileCache(testdir, 10000000).find(2))
+    error = "A partially written file was found after a restart";
+
+  fs::remove_all(testdir);
+
+  if (!error.empty())
+    TEST_FAILED(error);
+
+  TEST_PASSED();
+}
+
 // Same as testconcurrentfind but for the FileCache, whose find() reads the
 // file under a shared lock and relocates the entry under an exclusive lock.
 void testfilecacheconcurrentfind()
@@ -671,6 +721,7 @@ class tests : public tframe::tests
     TEST(testshards);
     TEST(testconcurrentfind);
     TEST(testfilecacheconcurrentfind);
+    TEST(testfilecachefulldisk);
   }
 };
 }  // namespace CacheTest
