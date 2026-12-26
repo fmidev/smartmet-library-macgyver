@@ -387,49 +387,33 @@ struct LunarEvents
   bool set2 = false;
 };
 
-// Record a single horizon crossing found at the given time
-void record_single_crossing(LunarEvents& ev, double ym, double t)
+// Record a rise at the given time
+void record_rise(LunarEvents& ev, double t)
 {
-  if (ym < 0)
+  if (!ev.rise)
   {
-    if (!ev.set || !ev.rise)
-    {
-      ev.utrise = t;
-      ev.rise = true;
-    }
-    else
-    {
-      ev.utrise2 = t;
-      ev.rise2 = true;
-    }
+    ev.utrise = t;
+    ev.rise = true;
   }
   else
   {
-    if (!ev.set || !ev.rise)
-    {
-      ev.utset = t;
-      ev.set = true;
-    }
-    else
-    {
-      ev.utset2 = t;
-      ev.set2 = true;
-    }
+    ev.utrise2 = t;
+    ev.rise2 = true;
   }
 }
 
-// Record a rise and a set found at the given times
-void record_double_crossing(LunarEvents& ev, double trise, double tset)
+// Record a set at the given time
+void record_set(LunarEvents& ev, double t)
 {
-  if (!ev.set || !ev.rise)
+  if (!ev.set)
   {
-    ev.utrise = trise;
-    ev.utset = tset;
+    ev.utset = t;
+    ev.set = true;
   }
   else
   {
-    ev.utrise2 = trise;
-    ev.utset2 = tset;
+    ev.utset2 = t;
+    ev.set2 = true;
   }
 }
 
@@ -438,14 +422,18 @@ void record_crossings(
     LunarEvents& ev, double nz, double z1, double z2, double ym, double ye, double hour)
 {
   if (nz == 1)
-    record_single_crossing(ev, ym, hour + z1);
+  {
+    if (ym < 0)
+      record_rise(ev, hour + z1);
+    else
+      record_set(ev, hour + z1);
+  }
 
   if (nz == 2)
   {
-    if (ye < 0)
-      record_double_crossing(ev, hour + z2, hour + z1);
-    else
-      record_double_crossing(ev, hour + z1, hour + z2);
+    // The moon either sets and rises, or rises and sets between the hours
+    record_rise(ev, hour + (ye < 0 ? z2 : z1));
+    record_set(ev, hour + (ye < 0 ? z1 : z2));
   }
 }
 
@@ -605,10 +593,10 @@ lunar_time_t lunar_time_i(const Fmi::LocalDateTime& ldt, double lon, double lat)
           lt_before.moonset_today() ? lt_before.moonset : lt_after.moonset,
           lt_before.moonrise2_today() ? lt_before.moonrise2 : lt_after.moonrise2,
           lt_before.moonset2_today() ? lt_before.moonset2 : lt_after.moonset2,
-          lt_before.rise_today,
-          lt_before.set_today,
-          lt_before.rise2_today,
-          lt_before.set2_today,
+          lt_before.moonrise_today() || lt_after.moonrise_today(),
+          lt_before.moonset_today() || lt_after.moonset_today(),
+          lt_before.moonrise2_today() || lt_after.moonrise2_today(),
+          lt_before.moonset2_today() || lt_after.moonset2_today(),
           lt_before.above_hz_24h && lt_after.above_hz_24h);
 
       retval = lt_combined;

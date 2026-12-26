@@ -631,6 +631,38 @@ int main(int argc, const char **argv)
     fails += sweep_fails;
   }
 
+  // The moon rises and sets between two calculation hours
+  {
+    auto tz = Fmi::TimeZoneFactory::instance().time_zone_from_string("UTC");
+    Fmi::LocalDateTime ldt(Fmi::DateTime(Fmi::Date(2026, 3, 14), Fmi::Hours(12)), tz);
+    const auto lt = lunar_time(ldt, 25, 65, true);
+    if (lt.moonrise_today() && lt.moonset_today() && lt.moonrise < lt.moonset)
+      cerr << "OK short lunar visit above the horizon" << endl;
+    else
+    {
+      cerr << "FAILED short lunar visit above the horizon is not found" << endl;
+      fails++;
+    }
+  }
+
+  // The moon rises during the last hour of a 25 hour day
+  {
+    auto tz = Fmi::TimeZoneFactory::instance().time_zone_from_string("Europe/Helsinki");
+    Fmi::LocalDateTime ldt(Fmi::Date(2013, 10, 27),
+                           Fmi::Hours(12),
+                           tz,
+                           Fmi::LocalDateTime::EXCEPTION_ON_ERROR);
+    const auto lt = lunar_time(ldt, 23, 60, true);
+    if (lt.moonrise_today() && lt.moonset_today() &&
+        lt.moonrise.local_time().time_of_day().hours() == 23)
+      cerr << "OK moonrise in the last hour of the day when DST ends" << endl;
+    else
+    {
+      cerr << "FAILED moonrise in the last hour of the day when DST ends is not found" << endl;
+      fails++;
+    }
+  }
+
   cout << "\n" << fails << " failures.\n";
   return fails ? -1 : 0;
 }
