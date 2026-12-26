@@ -4,6 +4,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <thread>
+#include <vector>
 #include <boost/date_time/posix_time/posix_time_types.hpp>
 #include <boost/optional/optional_io.hpp>
 #include <boost/test/included/unit_test.hpp>
@@ -256,6 +257,30 @@ BOOST_AUTO_TEST_CASE(release_while_growing_keeps_free_object)
     third.reset();
     second.reset();
     held.reset();
+}
+
+// A thread waiting for an object must be served also when the released object is removed
+// from the pool instead of being returned to it.
+BOOST_AUTO_TEST_CASE(shrinking_pool_serves_waiting_thread)
+{
+    Fmi::WorkerPool<SlowAdd> pool(1, 6, 5);
+    std::vector<std::shared_ptr<SlowAdd>> objects;
+    for (int i = 0; i < 6; i++)
+        objects.push_back(pool.reserve());
+
+    std::thread releaser(
+        [&objects]()
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            objects.pop_back();
+        });
+
+    std::shared_ptr<SlowAdd> obj;
+    BOOST_CHECK_MESSAGE(reserve_with_timeout(pool, obj),
+                        "reserve() blocked although an object was released");
+    releaser.join();
+    obj.reset();
+    objects.clear();
 }
 
 #if 0

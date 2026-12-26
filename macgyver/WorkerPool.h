@@ -189,8 +189,10 @@ namespace Fmi
               it->reserved = false;
               it->next_free = first_free_item;
               first_free_item = it;
-              p_cond.notify_one();
           }
+          // Also a removed object makes room for a new one. All are notified since the
+          // destructor may be waiting for the last object to be released.
+          p_cond.notify_all();
           lock.unlock();
           // No need to keep lock to ensure that current object destructio
       }
