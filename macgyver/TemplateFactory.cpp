@@ -64,7 +64,7 @@ SharedFormatter TemplateFactory::get(const std::filesystem::path& theFilename) c
     newinfo.formatter->load_template(theFilename.c_str());
 
     // Cache the new formatter
-    itsTemplates.insert(std::make_pair(theFilename, newinfo));
+    itsTemplates.insert_or_assign(theFilename, newinfo);
 
     return newinfo.formatter;
   }
