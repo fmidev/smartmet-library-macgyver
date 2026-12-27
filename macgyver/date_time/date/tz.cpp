@@ -132,7 +132,9 @@ struct index_entry_t {
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <map>
 #include <memory>
+#include <mutex>
 #if USE_OS_TZDB
 #  include <queue>
 #endif
@@ -2269,6 +2271,9 @@ time_zone::init_impl()
 #if defined(ANDROID) || defined(__ANDROID__)
     return;
 #endif // defined(ANDROID) || defined(__ANDROID__)
+    // FMI: a zone defined only by a POSIX rule has no zone file
+    if (transitions_.empty() && !posix_tz_.empty())
+        return;
     using namespace std;
     using namespace std::chrono;
     auto name = get_tz_dir() + ('/' + name_);
@@ -2409,6 +2414,8 @@ time_zone::get_info_impl(sys_seconds tp) const
 {
     using namespace std;
     init();
+    if (transitions_.empty())  // FMI: a zone defined only by a POSIX rule
+        return cached_posix_zone(posix_tz_).get_info(tp);
     if (!posix_tz_.empty() && tp >= transitions_.back().timepoint)
     {
         auto r = cached_posix_zone(posix_tz_).get_info(tp);
@@ -2427,6 +2434,8 @@ time_zone::get_info_impl(local_seconds tp) const
 {
     using namespace std::chrono;
     init();
+    if (transitions_.empty())  // FMI: a zone defined only by a POSIX rule
+        return cached_posix_zone(posix_tz_).get_info(tp);
     // Stay a day clear of the last transition so it is still found in the table
     auto const& final_tr = transitions_.back();
     auto clear_of_final = final_tr.timepoint + final_tr.info->offset + days{1};
@@ -2472,6 +2481,47 @@ time_zone::get_info_impl(local_seconds tp) const
             i.second = {};
     }
     return i;
+}
+
+// FMI: time zones defined only by a POSIX TZ rule string. Zoned times refer to time zones
+// with plain pointers, hence the zones are never destroyed. The rule strings may come from
+// requests, so the length of a rule and the number of distinct zones are limited to keep an
+// endless stream of different rules from consuming memory. Equivalent spellings of a rule
+// share the zone of its canonical form.
+
+namespace
+{
+const std::size_t posix_zone_max_length = 128;
+const std::size_t posix_zone_max_count = 1000;
+}  // namespace
+
+const time_zone*
+time_zone::locate_posix_zone(const std::string& rule)
+{
+    if (rule.empty() || rule.size() > posix_zone_max_length)
+        return nullptr;
+
+    std::string canonical;
+    try
+    {
+        canonical = Posix::time_zone{rule}.name();
+    }
+    catch (const std::exception&)
+    {
+        return nullptr;
+    }
+
+    static std::mutex mutex;
+    static auto* zones = new std::map<std::string, std::unique_ptr<time_zone>>;  // never freed
+    std::lock_guard<std::mutex> lock(mutex);
+    auto it = zones->find(canonical);
+    if (it != zones->end())
+        return it->second.get();
+    if (zones->size() >= posix_zone_max_count)
+        throw std::runtime_error("Too many distinct POSIX time zones, '" + rule + "' rejected");
+    std::unique_ptr<time_zone> zone(new time_zone(canonical, detail::undocumented{}));
+    zone->posix_tz_ = canonical;
+    return zones->emplace(canonical, std::move(zone)).first->second.get();
 }
 
 #if defined(ANDROID) || defined(__ANDROID__)
@@ -2560,6 +2610,8 @@ operator<<(std::ostream& os, const time_zone& z)
     using namespace std::chrono;
     z.init();
     os << z.name_ << '\n';
+    if (z.transitions_.empty())  // FMI: a zone defined only by a POSIX rule
+        return os << "POSIX rule:          " << z.posix_tz_ << '\n';
     os << "Initially:           ";
     auto const& t = z.transitions_.front();
     if (t.info->offset >= seconds{0})

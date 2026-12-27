@@ -1,6 +1,7 @@
 #include "TimeZonePtr.h"
 
 #include "../Exception.h"
+#include "../PosixTimeZones.h"
 #include "../StringConversion.h"
 
 using namespace Fmi::date_time;
@@ -34,6 +35,22 @@ const date::time_zone* load_utc() noexcept
     }
     return nullptr;
 }
+
+// A region name, or a POSIX TZ rule string such as "EET-2EEST,M3.5.0/3,M10.5.0/4" if
+// Fmi::PosixTimeZones accepts it
+const date::time_zone* find_zone(const std::string& name)
+{
+    try
+    {
+        return date::locate_zone(name);
+    }
+    catch (...)
+    {
+        if (const auto* zone = Fmi::PosixTimeZones::find(name))
+            return zone;
+        throw;
+    }
+}
 }  // namespace
 
 TimeZonePtr TimeZonePtr::utc(load_utc());
@@ -54,7 +71,7 @@ TimeZonePtr::TimeZonePtr() noexcept
 }
 
 TimeZonePtr::TimeZonePtr(const std::string& name)
-    : tz(date::locate_zone(name))
+    : tz(find_zone(name))
 {
     if (!tz)
         throw Fmi::Exception(BCP, "Time zone '" + name + "' not found");

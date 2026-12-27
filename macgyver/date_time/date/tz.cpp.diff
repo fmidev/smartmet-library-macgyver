@@ -20,7 +20,23 @@ diff --git a/src/tz.cpp b/src/tz.cpp
  #endif
  
  #ifdef __APPLE__
-@@ -321,7 +321,11 @@
+@@ -132,12 +132,15 @@
+ #include <fstream>
+ #include <iostream>
+ #include <iterator>
++#include <map>
+ #include <memory>
++#include <mutex>
+ #if USE_OS_TZDB
+ #  include <queue>
+ #endif
+ #include <sstream>
+ #include <string>
++#include <unordered_map>
+ #include <tuple>
+ #include <vector>
+ #include <sys/stat.h>
+@@ -321,7 +324,11 @@
  std::string
  get_download_folder()
  {
@@ -32,3 +48,137 @@ diff --git a/src/tz.cpp b/src/tz.cpp
  }
  
  #    endif // !defined(INSTALL)
+@@ -720,7 +727,7 @@
+ native_to_standard_timezone_name(const std::string& native_tz_name,
+                                  std::string& standard_tz_name)
+ {
+-    // TOOD! Need be a case insensitive compare?
++    // TODO! Need be a case insensitive compare?
+     if (native_tz_name == "UTC")
+     {
+         standard_tz_name = "Etc/UTC";
+@@ -2264,6 +2271,9 @@
+ #if defined(ANDROID) || defined(__ANDROID__)
+     return;
+ #endif // defined(ANDROID) || defined(__ANDROID__)
++    // FMI: a zone defined only by a POSIX rule has no zone file
++    if (transitions_.empty() && !posix_tz_.empty())
++        return;
+     using namespace std;
+     using namespace std::chrono;
+     auto name = get_tz_dir() + ('/' + name_);
+@@ -2384,14 +2394,31 @@
+     return r;
+ }
+ 
++// FMI: the POSIX rule of the TZif footer covers all times after the last explicit
++// transition, which with the slim tzdata format means practically all current times.
++// Parsing the rule string for each lookup dominated time zone conversions, hence the
++// parsed rules are cached. The cache is thread local to avoid locking, and keyed by the
++// rule string so that a reloaded tzdb cannot leave stale entries behind.
++static const Posix::time_zone&
++cached_posix_zone(const std::string& posix_tz)
++{
++    thread_local std::unordered_map<std::string, Posix::time_zone> cache;
++    auto it = cache.find(posix_tz);
++    if (it == cache.end())
++        it = cache.emplace(posix_tz, Posix::time_zone{posix_tz}).first;
++    return it->second;
++}
++
+ sys_info
+ time_zone::get_info_impl(sys_seconds tp) const
+ {
+     using namespace std;
+     init();
++    if (transitions_.empty())  // FMI: a zone defined only by a POSIX rule
++        return cached_posix_zone(posix_tz_).get_info(tp);
+     if (!posix_tz_.empty() && tp >= transitions_.back().timepoint)
+     {
+-        auto r = Posix::time_zone{posix_tz_}.get_info(tp);
++        auto r = cached_posix_zone(posix_tz_).get_info(tp);
+         r.begin = std::max(r.begin, transitions_.back().timepoint);
+         return r;
+     }
+@@ -2407,12 +2434,14 @@
+ {
+     using namespace std::chrono;
+     init();
++    if (transitions_.empty())  // FMI: a zone defined only by a POSIX rule
++        return cached_posix_zone(posix_tz_).get_info(tp);
+     // Stay a day clear of the last transition so it is still found in the table
+     auto const& final_tr = transitions_.back();
+     auto clear_of_final = final_tr.timepoint + final_tr.info->offset + days{1};
+     if (!posix_tz_.empty() && tp >= local_seconds{clear_of_final.time_since_epoch()})
+     {
+-        auto i = Posix::time_zone{posix_tz_}.get_info(tp);
++        auto i = cached_posix_zone(posix_tz_).get_info(tp);
+         i.first.begin = std::max(i.first.begin, final_tr.timepoint);
+         if (i.result != local_info::unique)
+             i.second.begin = std::max(i.second.begin, final_tr.timepoint);
+@@ -2454,6 +2483,47 @@
+     return i;
+ }
+ 
++// FMI: time zones defined only by a POSIX TZ rule string. Zoned times refer to time zones
++// with plain pointers, hence the zones are never destroyed. The rule strings may come from
++// requests, so the length of a rule and the number of distinct zones are limited to keep an
++// endless stream of different rules from consuming memory. Equivalent spellings of a rule
++// share the zone of its canonical form.
++
++namespace
++{
++const std::size_t posix_zone_max_length = 128;
++const std::size_t posix_zone_max_count = 1000;
++}  // namespace
++
++const time_zone*
++time_zone::locate_posix_zone(const std::string& rule)
++{
++    if (rule.empty() || rule.size() > posix_zone_max_length)
++        return nullptr;
++
++    std::string canonical;
++    try
++    {
++        canonical = Posix::time_zone{rule}.name();
++    }
++    catch (const std::exception&)
++    {
++        return nullptr;
++    }
++
++    static std::mutex mutex;
++    static auto* zones = new std::map<std::string, std::unique_ptr<time_zone>>;  // never freed
++    std::lock_guard<std::mutex> lock(mutex);
++    auto it = zones->find(canonical);
++    if (it != zones->end())
++        return it->second.get();
++    if (zones->size() >= posix_zone_max_count)
++        throw std::runtime_error("Too many distinct POSIX time zones, '" + rule + "' rejected");
++    std::unique_ptr<time_zone> zone(new time_zone(canonical, detail::undocumented{}));
++    zone->posix_tz_ = canonical;
++    return zones->emplace(canonical, std::move(zone)).first->second.get();
++}
++
+ #if defined(ANDROID) || defined(__ANDROID__)
+ void
+ time_zone::parse_from_android_tzdata(std::ifstream& inf, const std::size_t off)
+@@ -2540,6 +2610,8 @@
+     using namespace std::chrono;
+     z.init();
+     os << z.name_ << '\n';
++    if (z.transitions_.empty())  // FMI: a zone defined only by a POSIX rule
++        return os << "POSIX rule:          " << z.posix_tz_ << '\n';
+     os << "Initially:           ";
+     auto const& t = z.transitions_.front();
+     if (t.info->offset >= seconds{0})
+@@ -3530,7 +3602,7 @@
+         // Testing shows Path key value is "C:\Program Files\7-Zip\" i.e. always with trailing \.
+         bool got_value = (RegQueryValueExA(hKey, "Path", nullptr, &tzi_type,
+             reinterpret_cast<LPBYTE>(value_buffer), &size) == ERROR_SUCCESS);
+-        RegCloseKey(hKey); // Close now incase of throw later.
++        RegCloseKey(hKey); // Close now in case of throw later.
+         if (got_value)
+         {
+             // Function does not guarantee to null terminate.

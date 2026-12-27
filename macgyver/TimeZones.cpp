@@ -8,6 +8,7 @@
 #include "DateTime.h"
 #include "Exception.h"
 #include "LocalDateTime.h"
+#include "PosixTimeZones.h"
 #include "StringConversion.h"
 #include <memory>
 #include <unordered_map>
@@ -168,10 +169,13 @@ Fmi::TimeZonePtr TimeZones::time_zone_from_string(const string& desc) const
     if (value != nullptr)
       return *value;
 
-    // FIXME: POSIX TZ descriptions are not supported currently
-    // Try POSIX TZ description (may throw) if region name is unknown
-    //return Fmi::TimeZonePtr(new boost::local_time::posix_time_zone(desc));
+    // A POSIX TZ rule string such as "EET-2EEST,M3.5.0/3,M10.5.0/4" if Fmi::PosixTimeZones
+    // accepts it. Throws if the policy is Any and the limit of distinct POSIX time zones has
+    // been reached.
+    if (const auto* zone = Fmi::PosixTimeZones::find(desc))
+      return zone;
 
+    // Unknown names fall back to UTC
     return {};
   }
   catch (...)
