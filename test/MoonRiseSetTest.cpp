@@ -910,19 +910,15 @@ bool moon_rise_set(
     expected_str += "set: month#10 day#3: 1623 != 1629; difference 6 min\n";
     expected_str += "rise: month#6 day#6: **** != 0346\n";
     expected_str += "set: month#6 day#6: **** != 0333\n";
-    expected_str += "rise: month#12 day#11: **** != 1112\n";
-    expected_str += "set: month#12 day#11: **** != 1010\n";
+    expected_str += "rise: month#12 day#11: 1107 != 1112; difference 5 min\n";
+    expected_str += "set: month#12 day#11: 1016 != 1010; difference 6 min\n";
     expected_str += "rise: month#10 day#17: **** != 1528\n";
     expected_str += "set: month#10 day#17: **** != 1511\n";
-    expected_str += "rise: month#5 day#20: ---- != 0007\n";
-    expected_str += "set: month#5 day#20: ---- != 0147\n";
-    expected_str += "rise: month#10 day#20: **** != 1916\n";
-    expected_str += "set: month#10 day#20: **** != 1801\n";
     expected_str += "set: month#7 day#30: 2355 != 2348; difference 7 min\n";
     expected_str += "rise: month#7 day#31: 0011 != 0019; difference 8 min\n";
-    expected_str += "exact matches #510\n";
+    expected_str += "exact matches #512\n";
     expected_str += "1 minute differences #193\n";
-    expected_str += "2 minute differences #17";
+    expected_str += "2 minute differences #19";
     if (ss_received_result.str() != expected_str)
       TEST_FAILED(string("Result for Oulu 2008 should be ") + expected_str + " not " +
                   ss_received_result.str());
@@ -936,16 +932,14 @@ bool moon_rise_set(
     expected_str += "set: month#2 day#6: ---- != 1208\n";
     expected_str += "rise: month#6 day#14: 2132 != 2128; difference 4 min\n";
     expected_str += "set: month#6 day#14: 2224 != 2228; difference 4 min\n";
-    expected_str += "rise: month#2 day#19: **** != 1155\n";
-    expected_str += "set: month#2 day#19: **** != 1028\n";
     expected_str += "rise: month#8 day#22: **** != 1738\n";
     expected_str += "set: month#8 day#22: **** != 1716\n";
     expected_str += "rise: month#3 day#25: 0157 != 0153; difference 4 min\n";
     expected_str += "set: month#3 day#25: 0244 != 0249; difference 5 min\n";
     expected_str += "rise: month#10 day#29: ---- != 1147\n";
     expected_str += "set: month#10 day#29: ---- != 1215\n";
-    expected_str += "exact matches #584\n";
-    expected_str += "1 minute differences #132\n";
+    expected_str += "exact matches #585\n";
+    expected_str += "1 minute differences #133\n";
     expected_str += "2 minute differences #14";
 
     if (ss_received_result.str() != expected_str)
