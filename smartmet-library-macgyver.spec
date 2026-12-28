@@ -16,7 +16,7 @@
 
 Summary: macgyver library
 Name: %{SPECNAME}
-Version: 26.12.27
+Version: 26.12.28
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -154,6 +154,12 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-1.fmi
+- Threads waiting for a WorkerPool object are woken up when the pool shrinks
+- Astronomy: short lunar visits above the horizon and events in the last hour of a 25 hour day are found
+- Files which could not be written completely are not cached
+- A modified template is replaced in the cache instead of being reloaded on every request
+
 * Sun Dec 27 2026 Andris Pavēnis <andris.pavenis@fmi.fi> 26.12.27-1.fmi
 - Support Posix time zone definitions
 
