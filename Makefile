@@ -34,7 +34,7 @@ export EXTRA_TZDB_LIBS
 
 DEFINES = -DUNIX -D_REENTRANT -DPQXX_HIDE_EXP_OPTIONAL
 
-REQUIRES := libpqxx icu-i18n fmt ctpp2 filesystem
+REQUIRES := libpqxx icu-i18n fmt filesystem
 
 include $(or $(PREFIX),$(shell smartbuildcfg --prefix))/share/smartmet/devel/makefile.inc
 

@@ -1,110 +1,87 @@
-/*
- * TemplateFormatter.h
+// ======================================================================
+/*!
+ * \brief A text template and its formatting with data
+ *
+ * \code
+ *   const Fmi::TemplateFormatter formatter("/etc/smartmet/page.tmpl");
+ *   Fmi::CDT hash;
+ *   hash["title"] = "Helsinki";
+ *   std::string page = formatter.render(hash);
+ * \endcode
+ *
+ * The object contains the parsed template and everything it includes. It does
+ * not change when it is used, so any number of threads can share one const
+ * object. They can also share the data, which is only read.
+ *
+ * All errors are Fmi::Exceptions. The message is of the form
+ *
+ *   file:line:column: reason (included from file:line:column, ...)
+ *
+ * and the same information is available as the parameters
+ *
+ *   Template       the file with the error
+ *   Line, Column   starting from one, if the error is not in the file as a whole.
+ *                  Columns count bytes.
+ *   Reason         what is wrong
+ *   Included from  the include directives that lead to the file, innermost first,
+ *                  if the error is in an included file
+ *
+ * Use Fmi::TemplateFactory to keep templates in memory and up to date.
  */
+// ======================================================================
 
 #pragma once
 
-#include <boost/scoped_ptr.hpp>
-#include <ctpp2/CTPP2SyscallFactory.hpp>
+#include "CDT.h"
+#include <cstddef>
+#include <filesystem>
 #include <iosfwd>
+#include <memory>
 #include <string>
-
-namespace CTPP
-{
-class CDT;
-class VM;
-// No need to expose details of several CTPP classes to the user
-class VMLoader;
-}  // namespace CTPP
 
 namespace Fmi
 {
-/**
- *   @brief Simple CTTP2 library based output formatter
- *
- *   Currently only template loading from files is supported
- *
- *   Note that it is not safe to use the same TemplateFormatter
- *   simultaneously from different threads. Distinct objects
- *   can safely be used simultaneously from different threads.
- */
 class TemplateFormatter
 {
-  class Logger;
-  class OutputCollector;
-
  public:
-  TemplateFormatter(UINT_32 max_handlers = 100);
+  // Exceeding a limit is an error
+  struct Limits
+  {
+    // Loop iterations and block calls in total
+    std::size_t iterations = 100'000'000;
+    // Bytes of text in total, including intermediate results such as text before escaping
+    std::size_t bytes = 1'000'000'000;
+  };
 
-  virtual ~TemplateFormatter();
+  // Load a template. Included files are searched in the directories of the including files
+  // starting from the main template, and last in the directory of the file with the directive.
+  explicit TemplateFormatter(const std::filesystem::path& theFilename);
 
-  TemplateFormatter(const TemplateFormatter& other) = delete;
-  TemplateFormatter(TemplateFormatter&& other) = delete;
-  TemplateFormatter& operator=(const TemplateFormatter& other) = delete;
-  TemplateFormatter& operator=(TemplateFormatter&& other) = delete;
+  std::string render(const CDT& theData) const;
 
-  /**
-   *  @brief Generate an output data from template on the base of provided values in the hash
-   *
-   *  @param hash A hash with values to use for generating output
-   *  @param output_string an output string where to write formatter output to.
-   *  @param log_string an output string where to write formatter log messages to.
-   *  @return the value returned by CTPP::VM::Run()
-   */
-  int process(CTPP::CDT& hash, std::string& output_string, std::string& log_string);
+  // Append to the output. If there is an error the output is not changed.
+  void render(const CDT& theData, std::string& theOutput) const;
+  void render(const CDT& theData, std::string& theOutput, const Limits& theLimits) const;
 
-  /**
-   *  @brief Generate an output data from template on the base of provided values in the hash
-   *
-   *  @param hash A hash with values to use for generating output
-   *  @param output_string an output string where to write formatter output to.
-   *  @param log_string an output string where to write formatter log messages to.
-   *  @param log_level the logging level.
-   *  @return the value returned by CTPP::VM::Run()
-   */
-  int process(CTPP::CDT& hash, std::string& output_string, std::string& log_string, int log_level);
+  // False if the template or an included file has been changed, replaced or removed after it
+  // was loaded. Costs one stat call for each file.
+  bool upToDate() const;
 
-  /**
-   *  @brief Generate an output data from template on the base of provided values in the hash
-   *
-   *  @param hash A hash with values to use for generating output
-   *  @param output_stream an output stream where to write formatter output to.
-   *  @param log_stream an output stream where to write formatter log messages to.
-   *  @return the value returned by CTPP::VM::Run()
-   */
-  int process(CTPP::CDT& hash, std::ostream& output_stream, std::ostream& log_stream);
+  // ----------------------------------------------------------------------
+  // For source compatibility. These do the same as the functions above.
+  // ----------------------------------------------------------------------
 
-  /**
-   *  @brief Generate an output data from template on the base of provided values in the hash
-   *
-   *  @param hash A hash with values to use for generating output
-   *  @param output_stream an output stream where to write formatter output to.
-   *  @param log_stream an output stream where to write formatter log messages to.
-   *  @param log_level the logging level.
-   *  @return the value returned by CTPP::VM::Run()
-   */
-  int process(CTPP::CDT& hash,
-              std::ostream& output_stream,
-              std::ostream& log_stream,
-              int log_level);
+  // To be loaded with load_template. Rendering throws before that.
+  TemplateFormatter();
+  void load_template(const std::string& theFilename);
 
-  /**
-   *  @brief Load a template for output generation
-   *
-   *  @param file_name a name of template file to load
-   *
-   *  The file is expected to be output of command @b ctpp2c which compiles template
-   *  to the internal format
-   *
-   *  An exception derived from CTPP::CTPException (derived from std::exception) is
-   *  thrown if an error occurs while loading the template.
-   */
-  void load_template(const std::string& file_name);
+  // The result is always zero. Errors are thrown, and the message is also written to the log.
+  int process(const CDT& theData, std::string& theOutput, std::string& theLog) const;
+  int process(const CDT& theData, std::ostream& theOutput, std::ostream& theLog) const;
 
  private:
-  CTPP::SyscallFactory syscall_factory;
-  boost::scoped_ptr<CTPP::VMLoader> loader;
-  boost::scoped_ptr<CTPP::VM> vm;
+  struct Impl;
+  std::shared_ptr<const Impl> itsImpl;  // shared by copies, and never null
 };
 
-} /* namespace Fmi */
+}  // namespace Fmi

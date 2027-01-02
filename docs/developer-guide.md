@@ -339,10 +339,11 @@ pages raises `SIGBUS`. Replace data files by writing a new file and renaming it.
 ### 8.3 Others
 
 `Fmi::FileSystem` (`last_write_time()` variants that throw, set an error code or return
-a default; `unique_path()`; `lookup_file()`; compressed stream helpers), `Fmi::CsvReader`, and `Fmi::TemplateFactory`, which caches compiled
-CTPP2 templates **per thread** and reloads a template when its modification time
-changes. `get()` returns a `TemplateFormatter` for the current thread; do not share it
-between threads.
+a default; `unique_path()`; `lookup_file()`; compressed stream helpers) and `Fmi::CsvReader`.
+
+`Fmi::TemplateFactory::get()` takes a source path and returns a cached
+`Fmi::TemplateFormatter`. Supply the template variables as an `Fmi::CDT`.
+Deploy included source files alongside each template using the same relative paths.
 
 ## 9. PostgreSQL
 

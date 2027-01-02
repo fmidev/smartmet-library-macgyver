@@ -16,7 +16,7 @@
 
 Summary: macgyver library
 Name: %{SPECNAME}
-Version: 26.12.28
+Version: 27.1.2
 Release: 1%{?dist}.fmi
 License: MIT
 Group: Development/Libraries
@@ -25,7 +25,6 @@ Source0: %{name}.tar.gz
 BuildRoot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 BuildRequires: %{smartmet_boost}-devel
-BuildRequires: ctpp2-devel
 BuildRequires: %{smartmet_fmt_devel}
 BuildRequires: gcc-c++
 BuildRequires: libicu-devel
@@ -42,7 +41,6 @@ Requires: %{smartmet_boost}-regex
 Requires: %{smartmet_boost}-system
 Requires: %{smartmet_boost}-thread
 Requires: double-conversion
-Requires: ctpp2
 Requires: %{smartmet_fmt_devel}
 Requires: libicu >= 50.2
 Requires: tzdata
@@ -125,7 +123,6 @@ rm -rf $RPM_BUILD_ROOT
 Summary: FMI MacGyver library development files
 Provides: %{SPECNAME}-devel
 Requires: %{SPECNAME} = %{version}-%{release}
-Requires: ctpp2-devel
 Requires: smartmet-utils-devel >= 26.5.22
 Requires: %{smartmet_boost}-devel
 Requires: %{smartmet_fmt_devel}
@@ -154,6 +151,12 @@ FMI MacGyver library static files
 %{_libdir}/libsmartmet-%{DIRNAME}.a
 
 %changelog
+* Sat Jan 02 2027 Mika Heiskanen <mika.heiskanen@fmi.fi> - 27.1.2-1.fmi
+- New template engine: TemplateFormatter reads the source templates directly, there is no separate compilation step and no external template library
+- Added Fmi::CDT for the template data. Real numbers are written with the shortest text which gives the same value, for example 0.1 or 5.999999999999998
+- TemplateFactory reloads a template also when a file it includes changes, and the formatters can be shared by threads
+- API and ABI changed incompatibly: TemplateFormatter and TemplateFactory have a new interface using Fmi::CDT, all users must be modified and rebuilt
+
 * Mon Dec 28 2026 Mika Heiskanen <mika.heiskanen@fmi.fi> - 26.12.28-1.fmi
 - Threads waiting for a WorkerPool object are woken up when the pool shrinks
 - Astronomy: short lunar visits above the horizon and events in the last hour of a 25 hour day are found

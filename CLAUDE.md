@@ -52,7 +52,7 @@ Tests use FMI's own `regression/tframe.h` framework (from `smartmet-library-regr
 
 ## Dependencies
 
-pkg-config: `libpqxx`, `icu-i18n`, `fmt` (12.x), `ctpp2`, `filesystem`. Also links Boost (regex, serialization, chrono, iostreams, thread) and double-conversion.
+pkg-config: `libpqxx`, `icu-i18n`, `fmt` (12.x), `filesystem`. Also links Boost (regex, serialization, chrono, iostreams, thread) and double-conversion.
 
 ## CI
 

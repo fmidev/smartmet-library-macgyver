@@ -156,9 +156,9 @@ top-level helpers:
 
 ## 13. Templates
 
-- **`Fmi::TemplateFactory`** — per-thread CTPP2 template cache (used
-  by the WMS, EDR, and cross-section plugins).
-- **`Fmi::TemplateFormatter`** — convenience formatter.
+- **`Fmi::CDT`** stores template data including nested arrays and hashes.
+- **`Fmi::TemplateFactory`** caches templates and their included files.
+- **`Fmi::TemplateFormatter`** reads source templates and renders data.
 
 ## 14. Debugging
 
@@ -196,7 +196,7 @@ top-level helpers:
 - **Format**: `make format` runs clang-format (Google style, Allman
   braces, 100-col).
 - **pkg-config requirements**: `libpqxx`, `icu-i18n`, `fmt` (12.x),
-  `ctpp2`, `filesystem`.
+  `filesystem`.
 - **Boost components linked**: `regex`, `serialization`, `chrono`,
   `iostreams`, `thread`.
 - **Also links**: `double-conversion`.
